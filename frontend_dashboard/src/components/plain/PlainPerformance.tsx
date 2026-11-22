@@ -1,8 +1,7 @@
-import { Link } from 'react-router-dom'
-import { ArrowRight, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { DotGrid } from './DotGrid'
 import { useDashboardStore } from '@/lib/store/dashboard'
-import { outcomeRows, weakestLabel } from '@/lib/performance-summary'
+import { outcomeRows } from '@/lib/performance-summary'
 import { LABEL_ORDER, PLAIN_LABELS, exactPercent, outOf100, plural } from '@/lib/plain-language'
 import { cn } from '@/lib/utils'
 import type { ModelMetrics } from '@/lib/types'
@@ -173,38 +172,6 @@ export function LabelScoreCards({ metrics }: { metrics: ModelMetrics }) {
           </article>
         )
       })}
-    </div>
-  )
-}
-
-/** Compact version for the Overview page: the headline, the weakest point, and a link. */
-export function PlainPerformanceSummary({ metrics }: { metrics: ModelMetrics }) {
-  const weakest = weakestLabel(metrics)
-  return (
-    <div className="space-y-4">
-      <AccuracyHeadline metrics={metrics} />
-      {weakest ? (
-        <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
-          {weakest.recall < 0.7 ? (
-            <>
-              <strong>Weakest point:</strong> it finds only about {outOf100(weakest.recall)} of every
-              100 {PLAIN_LABELS[weakest.label].lower} posts, so check posts yourself before acting.
-            </>
-          ) : (
-            <>
-              It finds about {outOf100(weakest.recall)} or more of every 100 posts for each label,
-              but it still makes mistakes, so check posts yourself before acting.
-            </>
-          )}
-        </p>
-      ) : null}
-      <Link
-        to="/performance"
-        className="inline-flex items-center gap-1 text-sm font-medium text-[var(--hg-brand)] hover:underline"
-      >
-        See how it does on each kind of post
-        <ArrowRight className="size-3.5" aria-hidden />
-      </Link>
     </div>
   )
 }

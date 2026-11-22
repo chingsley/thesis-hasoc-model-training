@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { ExplanationStatusBadge } from '@/components/explainability/ExplanationStatusBadge'
 import {
   AGREEMENT_TARGET,
-  EXPLANATION_STATUS_LABEL,
   FIDELITY_TARGET,
   explanationStatus,
 } from '@/lib/explanation-status'
@@ -13,7 +13,7 @@ import {
 } from '@/lib/explain-consensus'
 import { Badge, labelBadgeVariant } from '@/components/ui/badge'
 import { REVIEW_AND_REPORT_TITLE } from '@/lib/module-names'
-import { LABEL_ORDER, PLAIN_LABELS, certaintyPhrase, plural } from '@/lib/plain-language'
+import { LABEL_ORDER, PLAIN_LABELS, plural } from '@/lib/plain-language'
 import { TechnicalName } from '@/components/ui/technical-name'
 import { cn } from '@/lib/utils'
 import type { ExplanationPayload, Label } from '@/lib/types'
@@ -39,24 +39,28 @@ function BlockHeading({
   step,
   children,
   technical,
+  showStep = true,
 }: {
   step: number
   children: string
   /** Name of the Technical-view component that shows the same thing. */
   technical?: string
+  showStep?: boolean
 }) {
   return (
     <div>
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--hg-ink)]">
-        <span
-          aria-hidden
-          className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--hg-soft)] text-[11px] font-semibold text-[var(--hg-ink)]"
-        >
-          {step}
-        </span>
+      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--hg-ink)]">
+        {showStep ? (
+          <span
+            aria-hidden
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--hg-soft)] text-[11px] font-semibold text-[var(--hg-ink)]"
+          >
+            {step}
+          </span>
+        ) : null}
         {children}
+        {technical ? <TechnicalName>{technical}</TechnicalName> : null}
       </h3>
-      {technical ? <TechnicalName>{technical}</TechnicalName> : null}
     </div>
   )
 }
@@ -76,8 +80,8 @@ function Decision({
 
   return (
     <section className="space-y-3">
-      <BlockHeading step={1} technical={technical}>
-        What HateGuard decided
+      <BlockHeading step={1} technical={technical} showStep={false}>
+        Post Label
       </BlockHeading>
       <div className="space-y-3 rounded-[4px] border border-[var(--hg-border)] p-4">
         <div className="flex flex-wrap items-center gap-2" role="list" aria-label="Possible labels">
@@ -100,18 +104,12 @@ function Decision({
             )
           })}
         </div>
-        <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
-          HateGuard labelled this post <strong>{info.name}</strong>.{' '}
-          <span className="text-[var(--hg-muted)]">{info.definition}</span>
-        </p>
+        <p className="text-sm leading-relaxed text-[var(--hg-muted)]">{info.definition}</p>
         {top !== undefined ? (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm font-semibold text-[var(--hg-ink)]">
-                {certaintyPhrase(top)}{' '}
-                <span className="font-normal text-[var(--hg-muted)]">
-                  about this label ({Math.round(top * 100)}% confidence)
-                </span>
+                {Math.round(top * 100)}% confidence
               </p>
               {runnerUp && runnerUp.value >= 0.1 ? (
                 <p className="text-xs text-[var(--hg-muted)]">
@@ -198,22 +196,25 @@ function KeyWords({
 
   return (
     <div className="space-y-4 rounded-[4px] border border-[var(--hg-border)] p-4">
-      <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
-        {keyWords.length === 0 ? (
-          <>No single word stood out as a reason for the {info.name} label.</>
-        ) : weak ? (
-          <>
-            The explanation methods did not agree on which words mattered most. Each word below was
-            picked by only one method, so treat it with caution.
-          </>
-        ) : (
-          <>
-            {keyWords.length === 1 ? 'This word' : 'These words'} pushed HateGuard most towards{' '}
-            <strong>{info.name}</strong>. Darker highlighting means more explanation methods picked
-            the word.
-          </>
-        )}
-      </p>
+      {keyWords.length === 0 ? (
+        <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
+          No single word stood out as a reason for the {info.name} label.
+        </p>
+      ) : weak ? (
+        <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
+          The explanation methods did not agree on which words mattered most. Each word below was
+          picked by only one method, so treat it with caution.
+        </p>
+      ) : (
+        <div className="space-y-1">
+          <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
+            The highlighted words are detected as the cause for the &ldquo;{info.name}&rdquo; label.
+          </p>
+          <p className="text-sm italic leading-relaxed text-[var(--hg-muted)]">
+            Darker highlighting means more explanation methods selected the word.
+          </p>
+        </div>
+      )}
 
       <p
         className="rounded-[4px] bg-[var(--hg-canvas)]/60 px-3 py-3 text-[15px] leading-[1.9] break-words whitespace-pre-wrap text-[var(--hg-ink)]"
@@ -297,20 +298,8 @@ function Reliability({
       )}
     >
       <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--hg-ink)]">
-        {passing ? (
-          <CheckCircle2 className="size-5 shrink-0 text-emerald-500" aria-hidden />
-        ) : (
-          <AlertTriangle className="size-5 shrink-0 text-amber-500" aria-hidden />
-        )}
         <span>Explanation Confidence:</span>
-        <strong
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-[4px] px-2 py-0.5 text-[11px] font-semibold',
-            passing ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
-          )}
-        >
-          {EXPLANATION_STATUS_LABEL[status]}
-        </strong>
+        <ExplanationStatusBadge passing={passing} />
       </p>
       <p className="text-sm leading-relaxed text-[var(--hg-ink)]">
         {passing
@@ -343,9 +332,10 @@ export function PlainExplanation({
           <section className="space-y-3">
             <BlockHeading
               step={2}
+              showStep={false}
               technical="Method Comparison (LIME, SHAP, Attention Rollout, Integrated Gradients)"
             >
-              The words behind this decision
+              Explaining the decision
             </BlockHeading>
             <KeyWords text={text} label={label} explanation={explanation} loading={loading} />
           </section>
@@ -363,8 +353,8 @@ export function PlainExplanation({
       )}
 
       <p className="text-xs leading-relaxed text-[var(--hg-muted)]">
-        HateGuard can be wrong. Meaning depends on context, sarcasm and who is speaking, so use
-        your own judgement. You can correct a label in{' '}
+        HateGuard can be wrong. Meaning depends on context, sarcasm and who is speaking, so review
+        every label. You can correct a label in{' '}
         <Link to="/triage" className="font-medium text-[var(--hg-brand)] hover:underline">
           {REVIEW_AND_REPORT_TITLE}
         </Link>

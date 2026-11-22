@@ -5,6 +5,7 @@ import { USE_MOCK } from '@/lib/api/config'
 import { useActiveModel } from '@/hooks/use-active-model'
 import { useAuthStore } from '@/lib/store/auth'
 import { usePageTitleStore } from '@/lib/store/page-title'
+import { TechnicalName } from '@/components/ui/technical-name'
 import { cn } from '@/lib/utils'
 
 export function DataSourceBadge({ className }: { className?: string }) {
@@ -82,6 +83,9 @@ export function SectionTitle({
   inverted = false,
   /** When true (default for size=lg), syncs this heading with the header title chip. */
   pageTitle,
+  /** Plain view: info icon next to the title shows this Technical-view name on hover. */
+  technicalName,
+  headingLevel = 'h2',
 }: {
   children: ReactNode
   className?: string
@@ -89,8 +93,11 @@ export function SectionTitle({
   size?: 'lg' | 'md'
   inverted?: boolean
   pageTitle?: boolean
+  technicalName?: string
+  headingLevel?: 'h2' | 'h3'
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const Heading = headingLevel === 'h3' ? 'h3' : 'h2'
   const setPageTitle = usePageTitleStore((s) => s.setPageTitle)
   const trackAsPageTitle = pageTitle ?? size === 'lg'
 
@@ -107,17 +114,18 @@ export function SectionTitle({
   return (
     <div className={cn('min-w-0 space-y-1', className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2
+        <Heading
           ref={headingRef}
           data-page-title={trackAsPageTitle ? '' : undefined}
           className={cn(
-            'leading-tight font-semibold tracking-tight',
-            size === 'lg' ? 'text-[32px]' : 'text-[24px]',
+            'inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold tracking-tight',
+            size === 'lg' ? 'text-[32px] leading-tight' : 'text-[24px] leading-tight',
             inverted ? 'text-white' : 'text-[var(--hg-ink)]',
           )}
         >
           {children}
-        </h2>
+          {technicalName ? <TechnicalName>{technicalName}</TechnicalName> : null}
+        </Heading>
         <DataSourceBadge />
       </div>
       {description ? (

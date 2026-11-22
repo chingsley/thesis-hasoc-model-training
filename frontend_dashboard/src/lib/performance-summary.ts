@@ -1,4 +1,4 @@
-import type { Label, ModelMetrics } from './types'
+import type { Label } from './types'
 import { LABEL_ORDER } from './plain-language'
 
 /** What happened to the test posts that truly carry one label. */
@@ -26,15 +26,4 @@ export function outcomeRows(matrix: number[][]): OutcomeRow[] {
       segments,
     }
   })
-}
-
-/** The label HateGuard finds least often (lowest recall), or null when there are no scores. */
-export function weakestLabel(metrics: ModelMetrics): { label: Label; recall: number } | null {
-  let weakest: { label: Label; recall: number } | null = null
-  for (const label of LABEL_ORDER) {
-    const recall = metrics.per_class?.[label]?.recall
-    if (recall === undefined || !Number.isFinite(recall)) continue
-    if (!weakest || recall < weakest.recall) weakest = { label, recall }
-  }
-  return weakest
 }

@@ -3,9 +3,9 @@ import { Info } from 'lucide-react';
 import { Popover } from '@base-ui/react/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { ExplanationStatusBadge } from '@/components/explainability/ExplanationStatusBadge';
 import {
   AGREEMENT_TARGET,
-  EXPLANATION_STATUS_LABEL,
   FIDELITY_TARGET,
   STABILITY_TARGET,
   explanationStatus,
@@ -289,22 +289,7 @@ export function ConfidenceMeter({ metrics, loading = false }: ConfidenceMeterPro
           <ConfidenceHelp />
         </div>
         {settled ? (
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-[4px] px-2 py-0.5 text-[11px] font-semibold',
-              headerGood
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'bg-amber-50 text-amber-700',
-            )}
-          >
-            <span
-              className={cn(
-                'size-1.5 rounded-full',
-                headerGood ? 'bg-emerald-500' : 'bg-amber-500',
-              )}
-            />
-            {EXPLANATION_STATUS_LABEL[headerGood ? 'passing' : 'needs_review']}
-          </span>
+          <ExplanationStatusBadge passing={headerGood} />
         ) : loading ? (
           <span className="text-[11px] font-medium text-[var(--hg-subtle)]">Computing…</span>
         ) : null}

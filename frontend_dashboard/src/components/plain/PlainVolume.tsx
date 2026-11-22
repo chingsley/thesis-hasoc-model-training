@@ -26,7 +26,13 @@ import { useThemeStore } from '@/lib/store/theme'
 import { useVolumeSelectionStore } from '@/lib/store/volume-selection'
 import { readCssVar } from '@/lib/theme/cssVar'
 import { cn } from '@/lib/utils'
-import { apportion, plainRangePhrase, plainVolumeUnit } from '@/lib/volume-plain'
+import {
+  VOLUME_CHART_TITLE,
+  VOLUME_RANGE_OPTIONS,
+  volumePanelDescription,
+  type VolumePresetId,
+} from '@/lib/volume-range'
+import { apportion, plainVolumeUnit } from '@/lib/volume-plain'
 import type { Label } from '@/lib/types'
 
 const COUNT_KEY = {
@@ -35,11 +41,14 @@ const COUNT_KEY = {
   Hate: 'hate_count',
 } as const satisfies Record<Label, keyof ChartPoint>
 
-const PERIODS = [
-  { id: '24h', label: 'Last 24 hours' },
-  { id: '7d', label: 'Last 7 days' },
-  { id: '1m', label: 'Last month' },
-] as const
+/** Plain labels for the same presets as VolumeRangeToggle (technical view). */
+const PLAIN_PERIOD_LABEL: Record<VolumePresetId, string> = {
+  all: 'All',
+  '24h': 'Last 24 hours',
+  '7d': 'Last 7 days',
+  '1m': 'Last month',
+  '3m': 'Last 3 months',
+}
 
 function PeriodButtons() {
   const mode = useVolumeSelectionStore((s) => s.mode)
@@ -50,7 +59,7 @@ function PeriodButtons() {
       role="group"
       aria-label="Period"
     >
-      {PERIODS.map((period) => {
+      {VOLUME_RANGE_OPTIONS.map((period) => {
         const active = mode === period.id
         return (
           <button
@@ -65,7 +74,7 @@ function PeriodButtons() {
                 : 'text-[var(--hg-muted)] hover:bg-[var(--hg-soft)] hover:text-black',
             )}
           >
-            {period.label}
+            {PLAIN_PERIOD_LABEL[period.id]}
           </button>
         )
       })}
@@ -207,11 +216,8 @@ export function PlainVolume({ embedded = false }: { embedded?: boolean }) {
     busiestTotal: index === busiestIndex ? point.total : undefined,
   }))
   const hasData = total > 0
-  const phrase = plainRangePhrase(mode, range)
   const languageName = language.charAt(0).toUpperCase() + language.slice(1)
-  const description = `${languageName} posts HateGuard checked ${phrase}, one bar per ${unit} (${
-    unit === 'hour' ? 'times' : 'days'
-  } in UTC).`
+  const description = volumePanelDescription(mode, range)
 
   const body =
     isLoading && !data ? (
@@ -339,18 +345,20 @@ export function PlainVolume({ embedded = false }: { embedded?: boolean }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
           <SectionTitle size="md" description={description}>
-            <span className="inline-flex items-center">
-              Posts checked over time
+            <span className="inline-flex items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5">
+                {VOLUME_CHART_TITLE}
+                <TechnicalName>{VOLUME_CHART_TITLE}</TechnicalName>
+              </span>
               <span
                 aria-hidden
-                className="mx-4 inline-block h-[0.85em] w-[3px] shrink-0 rounded-full bg-[var(--hg-border)]"
+                className="inline-block h-[0.85em] w-[3px] shrink-0 rounded-full bg-[var(--hg-border)]"
               />
-              <span className="text-base font-normal tracking-wide text-[var(--hg-brand)] uppercase">
+              <span className="text-base font-normal leading-none tracking-wide text-[var(--hg-brand)] uppercase">
                 {languageName}
               </span>
             </span>
           </SectionTitle>
-          <TechnicalName>Post volume over time</TechnicalName>
           </div>
           <PeriodButtons />
         </div>

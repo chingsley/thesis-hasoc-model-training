@@ -6,26 +6,26 @@ import { StatsCards } from '@/components/dashboard/StatsCards';
 import { VolumePanel } from '@/components/charts/VolumePanel';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { SectionTitle } from '@/components/ui/data-source-badge';
+import { PageHeader } from '@/components/layout/PageHeader';
 import {
   SummaryStatCell,
   SummaryStatGrid,
   SummaryStatTile,
 } from '@/components/ui/summary-stat-strip';
 import { buttonVariants } from '@/components/ui/button';
-import { TechnicalName } from '@/components/ui/technical-name';
-import { ViewModeToggle } from '@/components/ui/view-mode-toggle';
-import { PlainPerformanceSummary } from '@/components/plain/PlainPerformance';
 import { PlainStats } from '@/components/plain/PlainStats';
 import { PlainVolume } from '@/components/plain/PlainVolume';
+import { outOf100 } from '@/lib/plain-language';
 import { useViewMode } from '@/lib/store/view-mode';
 import { cn } from '@/lib/utils';
-import type { VolumeDataPoint } from '@/lib/types';
+import type { ModelMetrics, VolumeDataPoint } from '@/lib/types';
 
 const METRIC_TILES = [
   {
     key: 'accuracy',
     label: 'Accuracy',
     subtitle: 'Overall',
+    plainSubtitle: (m: ModelMetrics) => `Gets about ${outOf100(m.accuracy)} of every 100 posts right`,
     format: (m: { accuracy: number; }) => `${(m.accuracy * 100).toFixed(1)}%`,
     accent: false,
   },
@@ -33,6 +33,8 @@ const METRIC_TILES = [
     key: 'macro_f1',
     label: 'Macro F1',
     subtitle: 'Balanced',
+    plainSubtitle: (m: ModelMetrics) =>
+      `Scores about ${outOf100(m.macro_f1)} of 100 for each label, on average, counting missed posts and wrong labels`,
     format: (m: { macro_f1: number; }) => `${(m.macro_f1 * 100).toFixed(1)}%`,
     accent: false,
   },
@@ -40,6 +42,8 @@ const METRIC_TILES = [
     key: 'macro_precision',
     label: 'Macro Precision',
     subtitle: 'Positive class',
+    plainSubtitle: (m: ModelMetrics) =>
+      `When it gives each label, it is right about ${outOf100(m.macro_precision)} times in 100, on average`,
     format: (m: { macro_precision: number; }) => `${(m.macro_precision * 100).toFixed(1)}%`,
     accent: false,
   },
@@ -47,10 +51,33 @@ const METRIC_TILES = [
     key: 'macro_recall',
     label: 'Macro Recall',
     subtitle: 'Coverage',
+    plainSubtitle: (m: ModelMetrics) =>
+      `Finds about ${outOf100(m.macro_recall)} of every 100 posts for each label, on average`,
     format: (m: { macro_recall: number; }) => `${(m.macro_recall * 100).toFixed(1)}%`,
     accent: false,
   },
 ] as const;
+
+/**
+ * The four test-set scores as stat tiles. The plain view keeps the same tiles and swaps each
+ * caption for what the number means in practice.
+ */
+function MetricTiles({ metrics, plain }: { metrics: ModelMetrics; plain: boolean; }) {
+  return (
+    <SummaryStatGrid columns={4} bleedPadding={false}>
+      {METRIC_TILES.map((tile, index) => (
+        <SummaryStatCell key={tile.key} index={index} columns={4}>
+          <SummaryStatTile
+            label={tile.label}
+            value={tile.format(metrics)}
+            subtitle={plain ? tile.plainSubtitle(metrics) : tile.subtitle}
+            valueClassName={tile.accent ? 'text-[var(--hg-secondary)]' : undefined}
+          />
+        </SummaryStatCell>
+      ))}
+    </SummaryStatGrid>
+  );
+}
 
 function MetricsUnavailable({ plain }: { plain: boolean }) {
   return (
@@ -78,18 +105,9 @@ export default function Overview() {
   }, []);
 
   const heading = (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <SectionTitle
-        description={
-          viewMode === 'plain'
-            ? 'What HateGuard found in the posts it checked.'
-            : 'Totals and trends for the selected volume window.'
-        }
-      >
-        Post Overview
-      </SectionTitle>
-      <div className="mt-1.5 flex flex-wrap items-center gap-3">
-        <ViewModeToggle />
+    <PageHeader
+      description="Totals and trends for selected period."
+      actions={
         <Link
           to="/testing"
           className={cn(buttonVariants({ variant: 'default' }), 'h-9 rounded-[4px] px-3.5')}
@@ -97,8 +115,10 @@ export default function Overview() {
           <Sparkles aria-hidden />
           Classify a post
         </Link>
-      </div>
-    </div>
+      }
+    >
+      Post Overview
+    </PageHeader>
   );
 
   if (viewMode === 'plain') {
@@ -112,13 +132,16 @@ export default function Overview() {
 
         <Card className="pt-0">
           <CardHeader className="rounded-t-[4px] border-b-2 border-[var(--hg-soft-selected)] bg-[var(--hg-soft)] pt-(--card-spacing) pb-4">
-            <SectionTitle size="md" description="How far you can rely on its labels.">
+            <SectionTitle
+              size="md"
+              description="How far you can rely on its labels."
+              technicalName="Model Performance Summary"
+            >
               How often is HateGuard right?
             </SectionTitle>
-            <TechnicalName className="bg-white">Model Performance Summary (Accuracy)</TechnicalName>
           </CardHeader>
-          <CardContent className="pt-5">
-            {metrics && <PlainPerformanceSummary metrics={metrics} />}
+          <CardContent className="px-0 pt-0">
+            {metrics && <MetricTiles metrics={metrics} plain />}
             {metricsError && <MetricsUnavailable plain />}
           </CardContent>
         </Card>
@@ -141,20 +164,7 @@ export default function Overview() {
           </SectionTitle>
         </CardHeader>
         <CardContent className="px-0 pt-0">
-          {metrics && (
-            <SummaryStatGrid columns={4} bleedPadding={false}>
-              {METRIC_TILES.map((tile, index) => (
-                <SummaryStatCell key={tile.key} index={index} columns={4}>
-                  <SummaryStatTile
-                    label={tile.label}
-                    value={tile.format(metrics)}
-                    subtitle={tile.subtitle}
-                    valueClassName={tile.accent ? 'text-[var(--hg-secondary)]' : undefined}
-                  />
-                </SummaryStatCell>
-              ))}
-            </SummaryStatGrid>
-          )}
+          {metrics && <MetricTiles metrics={metrics} plain={false} />}
           {metricsError && <MetricsUnavailable plain={false} />}
         </CardContent>
       </Card>

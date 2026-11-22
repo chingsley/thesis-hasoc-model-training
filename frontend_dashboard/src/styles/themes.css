@@ -1,5 +1,12 @@
 /* Color themes — set document.documentElement.dataset.hgTheme (see lib/theme/applyTheme.ts) */
 
+html {
+  /* “Needs review” caution badge — see lib/explanation-status.ts */
+  --hg-caution-bg: #fcd12a;
+  --hg-caution-text: #000000;
+  --hg-caution-border: #000000;
+}
+
 [data-hg-theme='classic'],
 html:not([data-hg-theme]) {
   --background: #ffffff;

@@ -4,7 +4,9 @@
 
 **Route:** `/analysis` · **Page:** `frontend_dashboard/src/pages/Analysis.tsx`
 
-Tabs: Toxic Word Cloud · Model Drift · Post Volume
+Tabs: Toxic Word Cloud · Model Drift
+
+Post volume lives on **Overview** only (`VolumePanel` / `PlainVolume`); it was removed from Analysis to avoid duplicating the same chart and period controls.
 
 ---
 
@@ -74,34 +76,4 @@ Note how “biafra” ranks high on *total* value through frequency (9×) but it
 
 **Data note:** Points appear only on days when you ran **`/predict`** or **`/predict/batch`** (Testing Tools). No predictions logged → empty chart. Data is **per user**, not global test-set stats.
 
----
-
-## Post Volume tab
-
-**When it loads:** Clicking **Post Volume** shows the chart. The fetch starts when you open the **Analysis** page (`useQuery` with `fetchVolumeData` in `Analysis.tsx`), not when you click the tab. Refetches when language changes; React Query key `['volume', language]`.
-
-**Request:** `GET /analytics/volume?language=igbo|yoruba` — no body, no `hours` param (backend default **24 hours**, max 168). Header: `Authorization: Bearer <token>` (`fetchVolumeData` in `client.ts`).
-
-**Backend:** `main.py` → `analytics_service.volume_by_hour(hours=24, user_id=<you>, language=...)` → SQLite `predictions` via `db.prediction_rows_since` (last 24 hours, filtered to your `user_id` and language).
-
-**Processing:** Each logged prediction is placed in an **hour bucket** from its timestamp. The backend counts how many were labeled Normal, Abuse, or Hate per hour, and sets `total` = sum of the three. It returns **one row per hour** for the window (including hours with zero counts).
-
-**Response example:**
-```json
-[
-  {
-    "hour": "2026-08-28T10:00",
-    "normal_count": 2,
-    "abuse_count": 1,
-    "hate_count": 0,
-    "total": 3
-  }
-]
-```
-
-**Frontend processing:** `VolumeChart` keeps the last 168 points if the API ever sends more (`slice(-168)`); with the default 24-hour API, all points are shown. Hour labels are shortened for the x-axis (`hour.slice(-5)`).
-
-**Render:** Four Recharts lines — Total (primary color), Normal (green), Abuse (`amber-500`), Hate (red). Chart appears only after `volumeData` is truthy (no dedicated spinner on this tab).
-
-**Data note:** Counts come from **`/predict`** and **`/predict/batch`** calls logged to SQLite. Per user, per language. No activity → flat zero lines.
 
