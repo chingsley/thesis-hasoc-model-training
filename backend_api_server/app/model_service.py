@@ -10,6 +10,8 @@ import numpy as np
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+from .calibration import temperature_for
+
 logger = logging.getLogger(__name__)
 
 LABELS = ["Normal", "Abuse", "Hate"]
@@ -54,9 +56,25 @@ class ModelService:
             self.device = torch.device(device)
 
         self.model.to(self.device)
-        logger.info("Loaded model %s on %s", self.model_id, self.device)
+        # Hub commit of the loaded weights (None for a local checkpoint).
+        self.revision = getattr(self.model.config, "_commit_hash", None)
+        self.temperature = temperature_for(self.model_id, self.revision)
+        logger.info(
+            "Loaded model %s (revision %s) on %s; temperature %.4f",
+            self.model_id,
+            self.revision,
+            self.device,
+            self.temperature,
+        )
 
     def predict_batch(self, texts: Sequence[str]) -> List[Dict[str, object]]:
+        """Label each text and return calibrated class probabilities.
+
+        The logits are divided by the model's temperature (see calibration.py)
+        before the softmax. The label is the same as without the correction.
+        Explanations (explain_service) call the model directly and work on its
+        unscaled output.
+        """
         if not texts:
             return []
 
@@ -75,7 +93,7 @@ class ModelService:
 
             with torch.inference_mode():
                 logits = self.model(**encoded).logits
-                probabilities = torch.softmax(logits, dim=-1).cpu().numpy()
+                probabilities = torch.softmax(logits / self.temperature, dim=-1).cpu().numpy()
 
             for text, probs in zip(chunk, probabilities):
                 label_id = int(np.argmax(probs))
@@ -330,6 +348,13 @@ class ModelRouter:
         mapping = {lang: service.model_id for lang, service in self._models.items()}
         if self._fallback is not None:
             mapping["joint"] = self._fallback.model_id
+        return mapping
+
+    def temperature_map(self) -> Dict[str, float]:
+        """Temperature applied per routing key; 1.0 means uncalibrated."""
+        mapping = {lang: service.temperature for lang, service in self._models.items()}
+        if self._fallback is not None:
+            mapping["joint"] = self._fallback.temperature
         return mapping
 
     @property

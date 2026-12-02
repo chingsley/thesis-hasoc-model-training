@@ -260,3 +260,85 @@ export interface AlertItem {
   read: boolean
   post_id?: string
 }
+
+export type CulturalCategory =
+  | 'ethnic_slur'
+  | 'religious_slur'
+  | 'group_reference'
+  | 'personal_insult'
+  | 'context_dependent'
+  | 'proverb_or_idiom'
+  | 'political_reference'
+
+export type HarmPotential =
+  | 'usually_hateful'
+  | 'usually_abusive'
+  | 'context_dependent'
+  | 'usually_neutral'
+
+/**
+ * reviewed: checked by a native speaker or taken from a named source.
+ * needs_review: shown like a reviewed note, but marked as not yet reviewed by a native speaker.
+ * suggested: a user's suggestion, held until a platform administrator accepts it.
+ */
+export type CulturalReviewStatus = 'reviewed' | 'needs_review' | 'suggested'
+/** Statuses of the notes every user sees and that are matched against posts. */
+export type CulturalShownStatus = 'reviewed' | 'needs_review'
+
+/** One note in the cultural context lexicon. */
+export interface CulturalTerm {
+  id: number
+  language: Language
+  /** Canonical spelling, with tone marks where the source gives them. */
+  term: string
+  /** Other spellings seen in posts. */
+  variants: string[]
+  /** Comparison key: lower-case, no tone marks or under-dots. */
+  match_key: string
+  category: CulturalCategory
+  literal_meaning: string
+  usage_note: string
+  target_group: string | null
+  harm_potential: HarmPotential
+  source: string
+  review_status: CulturalReviewStatus
+  reviewed_by: string | null
+  /** User id of the person who suggested the note; platform administrators only. */
+  suggested_by: number | null
+  created_at: string
+  updated_at: string
+}
+
+/** A lexicon note found in a post. Offsets count Unicode code points; end is exclusive. */
+export interface CulturalMatch {
+  term_id: number
+  term: string
+  variants: string[]
+  matched_text: string
+  start: number
+  end: number
+  category: CulturalCategory
+  literal_meaning: string
+  usage_note: string
+  target_group: string | null
+  harm_potential: HarmPotential
+  source: string
+  /** needs_review: no native speaker has confirmed the note yet; say so wherever it is shown. */
+  review_status: CulturalShownStatus
+  reviewed_by: string | null
+}
+
+export interface CulturalTermInput {
+  language: Language
+  term: string
+  variants: string[]
+  category: CulturalCategory
+  literal_meaning: string
+  usage_note: string
+  target_group: string | null
+  harm_potential: HarmPotential
+  source: string
+  /** Platform administrators only. Leave out to keep a suggestion held while editing it. */
+  review_status?: CulturalShownStatus
+  reviewed_by?: string | null
+}

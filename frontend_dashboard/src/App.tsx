@@ -11,6 +11,7 @@ const ChangePassword = lazy(() => import('@/pages/ChangePassword'))
 const Overview = lazy(() => import('@/pages/Overview'))
 const Triage = lazy(() => import('@/pages/Triage'))
 const Explainability = lazy(() => import('@/pages/Explainability'))
+const CulturalContext = lazy(() => import('@/pages/CulturalContext'))
 const Analysis = lazy(() => import('@/pages/Analysis'))
 const Testing = lazy(() => import('@/pages/Testing'))
 const Performance = lazy(() => import('@/pages/Performance'))
@@ -53,6 +54,7 @@ export default function App() {
                 <Route index element={<Suspense fallback={<PageLoader />}><Overview /></Suspense>} />
                 <Route path="triage" element={<Suspense fallback={<PageLoader />}><Triage /></Suspense>} />
                 <Route path="explainability" element={<Suspense fallback={<PageLoader />}><Explainability /></Suspense>} />
+                <Route path="cultural-context" element={<Suspense fallback={<PageLoader />}><CulturalContext /></Suspense>} />
                 <Route path="analysis" element={<Suspense fallback={<PageLoader />}><Analysis /></Suspense>} />
                 <Route path="testing" element={<Suspense fallback={<PageLoader />}><Testing /></Suspense>} />
                 <Route path="performance" element={<Suspense fallback={<PageLoader />}><Performance /></Suspense>} />

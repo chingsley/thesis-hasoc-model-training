@@ -43,6 +43,12 @@ Same auth header. Each call sends **one** method (`lime`, `shap`, `attention_rol
 
 ---
 
+## Cultural context notes (below every explanation)
+
+Both views end with the **Cultural context** panel, which lists the lexicon notes for the terms found in the open post (a note that no native speaker has checked yet is marked as such) and says whether the explanation points at the same words. It is documented in [cultural-context.md](./cultural-context.md).
+
+---
+
 ## Components not yet documented
 
 - *(Add subsections here when other Explainability UI pieces change.)*

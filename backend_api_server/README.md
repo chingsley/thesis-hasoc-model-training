@@ -13,6 +13,8 @@ FastAPI inference service for the fine-tuned hate-speech classifiers.
 
 **Per-language routing (v0.2):** The dashboard language selector (`igbo` / `yoruba`) picks the matching model. Configure `HF_MODEL_ID_IGBO`, `HF_MODEL_ID_YORUBA`, and optionally `HF_MODEL_ID_JOINT` (fallback only). After retraining, keep the original Hub IDs and add `HF_MODEL_ID_*_MERGED`. `HF_MODEL_SET=original|merged` sets the default family. Platform admins can switch families while the API runs in **Settings → Model set** (`GET`/`PUT /admin/model-set`): the new models load in the background, the current ones serve until then, and the choice is saved in the database (table `app_settings`), where it overrides `HF_MODEL_SET` across restarts. The switch lives in the API process, so run one uvicorn worker.
 
+**Calibrated probabilities (2026-12-01):** the service applies temperature scaling (`app/calibration.py`): it divides each model's logits by a temperature before the softmax, so the probabilities it returns, stores and alerts on match the model's accuracy more closely. The label does not change. The temperatures are in `app/model_calibration.json`, keyed by Hub model ID and fitted for one revision with `model_training/modeling/scripts/run_confidence.py`; a model or revision that is not listed is served uncalibrated (temperature 1.0, with a warning in the log). `GET /health` reports the temperatures in use. `MODEL_CALIBRATION=off` turns the correction off; `MODEL_CALIBRATION_FILE` names another file. Explanations are computed on the model's own, unscaled output.
+
 | Repo | Role |
 |------|------|
 | `afro-xlmr-igbo-hate` | Used when dashboard language = **Igbo** |
@@ -180,7 +182,7 @@ Full reference with curl examples and sample responses: **[project_documentation
 
 | Endpoint | Auth | Description |
 |----------|------|-------------|
-| `GET /health` | public | Loaded model ids per language + device; `use_openai_moderation` when `USE_OPEN_AI_MODERATION_API` is set |
+| `GET /health` | public | Loaded model ids per language + device; the temperature applied to each model (`temperatures`, 1.0 = uncalibrated); `use_openai_moderation` when `USE_OPEN_AI_MODERATION_API` is set |
 | `POST /auth/login` | public | Email + password → session token (invite-first login supported) |
 | `POST /auth/change-password` | session | Set new password (required after invite) |
 | `POST /auth/logout` / `GET /auth/me` | session | End session / current user info |

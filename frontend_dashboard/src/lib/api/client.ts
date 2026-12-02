@@ -21,8 +21,15 @@ import type {
   OverviewStats,
   XaiMethod,
   TriageStatus,
+  CulturalCategory,
+  CulturalMatch,
+  CulturalReviewStatus,
+  CulturalTerm,
+  CulturalTermInput,
 } from '@/lib/types';
 import {
+  getMockCulturalTerms,
+  setMockCulturalTerms,
   getMockPosts,
   generateMockExplanation,
   generateMockMetrics,
@@ -505,3 +512,129 @@ export async function singleClassify(
 
 /** @deprecated Use singleClassify instead */
 export const mockSingleClassify = singleClassify;
+
+// --- Cultural context: notes on culturally specific words ---
+
+export type CulturalTermsQuery = {
+  language: Language;
+  q?: string;
+  category?: CulturalCategory;
+  /**
+   * Left out: every note shown to users (reviewed and not yet reviewed).
+   * 'suggested' (held suggestions) and 'all' are for platform administrators only.
+   */
+  status?: CulturalReviewStatus | 'all';
+};
+
+export async function fetchCulturalTerms(query: CulturalTermsQuery): Promise<CulturalTerm[]> {
+  if (USE_MOCK) {
+    const { matchKey } = await import('@/lib/cultural-context');
+    const needle = matchKey(query.q ?? '');
+    const wanted = query.status;
+    const terms = getMockCulturalTerms()
+      .map((term) => ({ ...term, match_key: matchKey(term.term) }))
+      .filter((term) => term.language === query.language)
+      .filter((term) =>
+        wanted === 'all'
+          ? true
+          : wanted
+            ? term.review_status === wanted
+            : term.review_status !== 'suggested',
+      )
+      .filter((term) => !query.category || term.category === query.category)
+      .filter(
+        (term) =>
+          !needle ||
+          matchKey(
+            [term.term, ...term.variants, term.literal_meaning, term.usage_note].join(' '),
+          ).includes(needle),
+      )
+      .sort((a, b) => a.match_key.localeCompare(b.match_key));
+    return delay(terms, 120);
+  }
+  const params = new URLSearchParams({ language: query.language });
+  if (query.q?.trim()) params.set('q', query.q.trim());
+  if (query.category) params.set('category', query.category);
+  if (query.status) params.set('status', query.status);
+  return apiFetch<CulturalTerm[]>(`/cultural-context/terms?${params.toString()}`);
+}
+
+/**
+ * Notes for the terms found in a text, reviewed or not yet reviewed (see review_status); held
+ * suggestions are never returned. Nothing is stored by this request.
+ */
+export async function matchCulturalTerms(
+  text: string,
+  language: Language,
+): Promise<CulturalMatch[]> {
+  if (USE_MOCK) {
+    const { mockMatchTerms } = await import('@/lib/cultural-context');
+    return delay(
+      mockMatchTerms(
+        text,
+        getMockCulturalTerms().filter((term) => term.language === language),
+      ),
+      120,
+    );
+  }
+  const response = await apiFetch<{ language: Language; matches: CulturalMatch[] }>(
+    '/cultural-context/match',
+    { method: 'POST', body: JSON.stringify({ text, language }) },
+  );
+  return response.matches;
+}
+
+/**
+ * Adds a note. Platform administrators create it as given; for everyone else the server stores
+ * a suggestion that is held until an administrator accepts it.
+ */
+export async function createCulturalTerm(input: CulturalTermInput): Promise<CulturalTerm> {
+  if (USE_MOCK) {
+    const { matchKey } = await import('@/lib/cultural-context');
+    const terms = getMockCulturalTerms();
+    const now = new Date().toISOString();
+    const created: CulturalTerm = {
+      ...input,
+      id: Math.max(0, ...terms.map((term) => term.id)) + 1,
+      match_key: matchKey(input.term),
+      // Mock mode has no administrator, so every new note is a held suggestion.
+      review_status: 'suggested',
+      reviewed_by: null,
+      suggested_by: null,
+      created_at: now,
+      updated_at: now,
+    };
+    setMockCulturalTerms([...terms, created]);
+    return delay(created, 150);
+  }
+  return apiFetch<CulturalTerm>('/cultural-context/terms', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateCulturalTerm(
+  termId: number,
+  changes: Partial<Omit<CulturalTermInput, 'language'>>,
+): Promise<CulturalTerm> {
+  if (USE_MOCK) {
+    const terms = getMockCulturalTerms();
+    const existing = terms.find((term) => term.id === termId);
+    if (!existing) throw new ApiError(404, 'Cultural context note not found');
+    const updated: CulturalTerm = { ...existing, ...changes, updated_at: new Date().toISOString() };
+    setMockCulturalTerms(terms.map((term) => (term.id === termId ? updated : term)));
+    return delay(updated, 150);
+  }
+  return apiFetch<CulturalTerm>(`/cultural-context/terms/${termId}`, {
+    method: 'PUT',
+    body: JSON.stringify(changes),
+  });
+}
+
+export async function deleteCulturalTerm(termId: number): Promise<void> {
+  if (USE_MOCK) {
+    setMockCulturalTerms(getMockCulturalTerms().filter((term) => term.id !== termId));
+    return delay(undefined, 150);
+  }
+  await apiFetch<{ status: string }>(`/cultural-context/terms/${termId}`, { method: 'DELETE' });
+}

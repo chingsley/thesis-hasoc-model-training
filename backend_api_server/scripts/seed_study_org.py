@@ -93,9 +93,12 @@ POSTS = {
     },
 }
 
-# T3's answer key: Hate posts have P(Hate) >= 0.99, all others <= 0.01.
-HATE_MIN = 0.99
-OTHER_HATE_MAX = 0.01
+# T3's answer key and T9's alert, with calibrated probabilities (plan section 4.4,
+# 2026-12-01): the seeded Hate posts have P(Hate) >= 0.92 and all others <= 0.05.
+# A Hate post at 0.90 or more also clears the app's alert threshold (T9), and T3's
+# 70% filter then counts exactly the Hate posts.
+HATE_MIN = 0.90
+OTHER_HATE_MAX = 0.10
 
 
 class SeedError(Exception):
@@ -294,6 +297,16 @@ def seed(args: argparse.Namespace) -> int:
     posts = study_posts(args.language)
     print("Loading the models...", flush=True)
     services = load_models()
+    # The plan's probabilities (and T4 and T9's answers) are the calibrated ones.
+    uncalibrated = [language for language, service in services.items() if service.temperature == 1.0]
+    if uncalibrated:
+        raise SeedError(
+            f"the {', '.join(uncalibrated)} model's probabilities are not calibrated"
+            " (temperature 1.0). Check MODEL_CALIBRATION and app/model_calibration.json,"
+            " and the API log for a revision warning"
+        )
+    for language, service in services.items():
+        print(f"  {language}: revision {str(service.revision)[:8]}, temperature {service.temperature:.4f}")
     problems = classify(posts, services)
     if problems:
         print("Nothing was written. These posts no longer match the plan:", file=sys.stderr)
@@ -303,8 +316,10 @@ def seed(args: argparse.Namespace) -> int:
     print(f"All {len(posts)} posts match the plan's labels and P(Hate) bounds.")
     if args.check:
         for post in posts:
+            probs = post["probabilities"]
             print(f"  {post['id']:<18} {post['predicted_label']:<7}"
-                  f" P(Hate) {post['probabilities']['hate']:.3f}")
+                  f" P(Normal) {probs['normal']:.3f}  P(Abuse) {probs['abuse']:.3f}"
+                  f"  P(Hate) {probs['hate']:.3f}")
         return 0
 
     if organization_id is None:

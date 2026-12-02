@@ -257,6 +257,9 @@ def wipe_all_tables() -> None:
             "triage",
             "explanations",
             "app_settings",
+            # Reset with app_settings, which records the seed entries already applied;
+            # the lexicon is then seeded again at the next start-up, as on SQLite.
+            "cultural_terms",
             "predictions",
             "users",
             "organizations",

@@ -66,6 +66,8 @@ class HealthResponse(BaseModel):
     status: str
     device: str
     models: dict[str, str]
+    # Temperature applied to each model's logits (calibration.py); 1.0 = uncalibrated.
+    temperatures: dict[str, float] = {}
     routing: str = "per_language"
     model_set: str | None = None
     use_openai_moderation: bool = False
@@ -271,3 +273,131 @@ class OverviewStatsResponse(BaseModel):
     normal: int
     abuse: int
     hate: int
+
+
+# --- Cultural context lexicon ---
+
+CulturalCategory = Literal[
+    "ethnic_slur",
+    "religious_slur",
+    "group_reference",
+    "personal_insult",
+    "context_dependent",
+    "proverb_or_idiom",
+    "political_reference",
+]
+HarmPotential = Literal[
+    "usually_hateful",
+    "usually_abusive",
+    "context_dependent",
+    "usually_neutral",
+]
+# "reviewed" and "needs_review" notes are shown to every user; a "needs_review" note is marked
+# as not yet reviewed by a native speaker. "suggested" is a user's suggestion, held until a
+# platform administrator accepts it.
+CulturalReviewStatus = Literal["reviewed", "needs_review", "suggested"]
+CulturalShownStatus = Literal["reviewed", "needs_review"]
+
+_CULTURAL_VARIANTS_MAX = 12
+_CULTURAL_TERM_MAX = 80
+
+
+def _check_variants(value: list[str] | None) -> list[str] | None:
+    if value is None:
+        return None
+    cleaned = [" ".join(item.split()) for item in value if item and item.strip()]
+    if len(cleaned) > _CULTURAL_VARIANTS_MAX:
+        raise ValueError(f"at most {_CULTURAL_VARIANTS_MAX} other spellings")
+    for item in cleaned:
+        if len(item) > _CULTURAL_TERM_MAX:
+            raise ValueError(f"each spelling may have at most {_CULTURAL_TERM_MAX} characters")
+    return cleaned
+
+
+class CulturalTermInfo(BaseModel):
+    id: int
+    language: Language
+    term: str
+    variants: list[str] = []
+    match_key: str
+    category: CulturalCategory
+    literal_meaning: str
+    usage_note: str = ""
+    target_group: str | None = None
+    harm_potential: HarmPotential
+    source: str = ""
+    review_status: CulturalReviewStatus
+    reviewed_by: str | None = None
+    # Shown to platform administrators only.
+    suggested_by: int | None = None
+    created_at: str
+    updated_at: str
+
+
+class CulturalTermCreateRequest(BaseModel):
+    language: Language
+    term: str = Field(min_length=2, max_length=_CULTURAL_TERM_MAX)
+    variants: list[str] = Field(default_factory=list)
+    category: CulturalCategory
+    literal_meaning: str = Field(min_length=2, max_length=300)
+    usage_note: str = Field(default="", max_length=1000)
+    target_group: str | None = Field(default=None, max_length=120)
+    harm_potential: HarmPotential
+    source: str = Field(default="", max_length=500)
+    # Honoured for platform administrators only; everyone else creates a held suggestion.
+    review_status: CulturalShownStatus | None = None
+    reviewed_by: str | None = Field(default=None, max_length=120)
+
+    @field_validator("variants")
+    @classmethod
+    def _variants(cls, value: list[str]) -> list[str]:
+        return _check_variants(value) or []
+
+
+class CulturalTermUpdateRequest(BaseModel):
+    term: str | None = Field(default=None, min_length=2, max_length=_CULTURAL_TERM_MAX)
+    variants: list[str] | None = None
+    category: CulturalCategory | None = None
+    literal_meaning: str | None = Field(default=None, min_length=2, max_length=300)
+    usage_note: str | None = Field(default=None, max_length=1000)
+    target_group: str | None = Field(default=None, max_length=120)
+    harm_potential: HarmPotential | None = None
+    source: str | None = Field(default=None, max_length=500)
+    # Setting a status accepts a suggestion; leave it out to edit a suggestion and keep it held.
+    review_status: CulturalShownStatus | None = None
+    reviewed_by: str | None = Field(default=None, max_length=120)
+
+    @field_validator("variants")
+    @classmethod
+    def _variants(cls, value: list[str] | None) -> list[str] | None:
+        return _check_variants(value)
+
+
+class CulturalMatchRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+    language: Language
+
+
+class CulturalMatch(BaseModel):
+    term_id: int
+    term: str
+    variants: list[str] = []
+    # The words as written in the post, and where they are: offsets count Unicode
+    # code points (Python string indices); end is exclusive.
+    matched_text: str
+    start: int
+    end: int
+    category: CulturalCategory
+    literal_meaning: str
+    usage_note: str = ""
+    target_group: str | None = None
+    harm_potential: HarmPotential
+    source: str = ""
+    # "needs_review": no native speaker has confirmed the note yet; the dashboard says so.
+    review_status: CulturalShownStatus
+    reviewed_by: str | None = None
+
+
+class CulturalMatchResponse(BaseModel):
+    language: Language
+    matches: list[CulturalMatch]

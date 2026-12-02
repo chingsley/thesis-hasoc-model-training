@@ -1,0 +1,591 @@
+{
+  "version": 1,
+  "about": "Seed entries for the cultural context lexicon. Loaded once per entry at API start-up (app/cultural_context_service.py); rows already in the database are never overwritten. Every entry is shown to users (author's decision, 2026-11-30); an entry with review_status 'needs_review' is shown with the mark 'Not yet reviewed by a native speaker' until a native speaker has checked it. Every meaning is copied from a project document or a peer-reviewed source named in 'source'; none was written from general knowledge. See project_documentation/thesis/cultural-context-notes.md.",
+  "entries": [
+    {
+      "language": "igbo",
+      "term": "alakuba",
+      "variants": [],
+      "category": "religious_slur",
+      "literal_meaning": "An insulting term for Muslims.",
+      "usage_note": "",
+      "target_group": "Muslims",
+      "harm_potential": "usually_hateful",
+      "source": "Gloss supplied by the author, a native Igbo speaker (search-keyword list, project_documentation/thesis/data-provenance-collection-annotation.md).",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "awusa",
+      "variants": [],
+      "category": "group_reference",
+      "literal_meaning": "A term for northern Nigerians or Muslims, depending on context.",
+      "usage_note": "Not abusive by itself, but it can be combined with other harmful terms to make a post abusive or hateful.",
+      "target_group": "Northern Nigerians or Muslims, depending on context",
+      "harm_potential": "context_dependent",
+      "source": "Gloss supplied by the author, a native Igbo speaker (search-keyword list, project_documentation/thesis/data-provenance-collection-annotation.md).",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "ndị ofe mmanụ",
+      "variants": [
+        "ndi ofe mmanu"
+      ],
+      "category": "ethnic_slur",
+      "literal_meaning": "An offensive term for Yoruba people.",
+      "usage_note": "",
+      "target_group": "Yoruba people",
+      "harm_potential": "usually_hateful",
+      "source": "Gloss supplied by the author, a native Igbo speaker (search-keyword list, project_documentation/thesis/data-provenance-collection-annotation.md).",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "ndị ala",
+      "variants": [
+        "ndi ala"
+      ],
+      "category": "context_dependent",
+      "literal_meaning": "Two meanings: \"crazy people\" or \"people of the land\".",
+      "usage_note": "\"Crazy people\" is abusive or hateful, depending on use. \"People of the land\" is a normal use.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "Gloss supplied by the author, a native Igbo speaker (search-keyword list, project_documentation/thesis/data-provenance-collection-annotation.md).",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "ụmụ agụ",
+      "variants": [
+        "umu agu"
+      ],
+      "category": "context_dependent",
+      "literal_meaning": "Two meanings: \"hungry people\" or \"lion children\".",
+      "usage_note": "Which meaning applies depends on the context.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "Gloss supplied by the author, a native Igbo speaker (search-keyword list, project_documentation/thesis/data-provenance-collection-annotation.md).",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "Biafra",
+      "variants": [],
+      "category": "group_reference",
+      "literal_meaning": "A region and a secession movement.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_neutral",
+      "source": "Search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md): \"region and secession movement\". A plain reference, not an insult.",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "Fulani",
+      "variants": [],
+      "category": "group_reference",
+      "literal_meaning": "The name of an ethnic group.",
+      "usage_note": "",
+      "target_group": "Fulani people",
+      "harm_potential": "usually_neutral",
+      "source": "Search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md): \"ethnic group name\". A plain reference, not an insult.",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "igbo",
+      "term": "Muslim",
+      "variants": [
+        "Muslims"
+      ],
+      "category": "group_reference",
+      "literal_meaning": "A religious group.",
+      "usage_note": "",
+      "target_group": "Muslims",
+      "harm_potential": "usually_neutral",
+      "source": "Search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md): \"religious group\". A plain reference, not an insult.",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    },
+    {
+      "language": "yoruba",
+      "term": "Biafra",
+      "variants": [],
+      "category": "group_reference",
+      "literal_meaning": "A region and a secession movement.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_neutral",
+      "source": "Search-keyword lists (project_documentation/thesis/data-provenance-collection-annotation.md): Yoruba list \"region name\"; Igbo list \"region and secession movement\". A plain reference, not an insult.",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (search-keyword list)"
+    },
+    {
+      "language": "yoruba",
+      "term": "Fulani",
+      "variants": [
+        "fúlàní"
+      ],
+      "category": "group_reference",
+      "literal_meaning": "The name of an ethnic group.",
+      "usage_note": "",
+      "target_group": "Fulani people",
+      "harm_potential": "usually_neutral",
+      "source": "Search-keyword lists (project_documentation/thesis/data-provenance-collection-annotation.md): Igbo list \"ethnic group name\"; Yoruba file name \"fulani-people\". A plain reference, not an insult.",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (search-keyword list)"
+    },
+    {
+      "language": "igbo",
+      "term": "Aboki",
+      "variants": [],
+      "category": "context_dependent",
+      "literal_meaning": "\"Friend\" in northern Nigeria.",
+      "usage_note": "It means \"friend\" in northern Nigeria but can be an insult in the south.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "Muhammad et al. (2025), AfriHate, NAACL 2025, Section 3.4.1; cited in thesis Chapter 2, Section 2.4.3.",
+      "review_status": "reviewed",
+      "reviewed_by": "Peer-reviewed source (Muhammad et al., 2025)"
+    },
+    {
+      "language": "yoruba",
+      "term": "Aboki",
+      "variants": [],
+      "category": "context_dependent",
+      "literal_meaning": "\"Friend\" in northern Nigeria.",
+      "usage_note": "It means \"friend\" in northern Nigeria but can be an insult in the south.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "Muhammad et al. (2025), AfriHate, NAACL 2025, Section 3.4.1; cited in thesis Chapter 2, Section 2.4.3.",
+      "review_status": "reviewed",
+      "reviewed_by": "Peer-reviewed source (Muhammad et al., 2025)"
+    },
+    {
+      "language": "yoruba",
+      "term": "ẹranko",
+      "variants": [
+        "eranko"
+      ],
+      "category": "context_dependent",
+      "literal_meaning": "Animal or beast.",
+      "usage_note": "The annotation guideline says that comparing a group of people to animals is a way to demean them, and labels such posts Hate.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker. The usage note comes from the Yoruba annotation guideline.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "odale",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Traitor.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "ole",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Thief, or lazy.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "oloriburuku",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "A cursed or unlucky person.",
+      "usage_note": "Read in the study seed posts as a personal insult and as a curse on a person's lineage.",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker. The usage note is a reading from plans/usability-seed-content.md.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "olosho",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Prostitute.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "omo ibo",
+      "variants": [
+        "omo igbo"
+      ],
+      "category": "group_reference",
+      "literal_meaning": "An Igbo person; can be derogatory.",
+      "usage_note": "\"Werey Omo igbo\" was read in the study seed posts as an ethnic slur against Igbo people.",
+      "target_group": "Igbo people",
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker. The usage note is a reading from plans/usability-seed-content.md.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "omo ale",
+      "variants": [
+        "omoale",
+        "ọmọ àlè"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Bastard.",
+      "usage_note": "\"ọmọ àlè yoruba\" was read in the study seed posts as an ethnic insult.",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker. The usage note is a reading from plans/usability-seed-content.md.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "omugo",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Fool.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "oponu",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Fool.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "eniyan fulani",
+      "variants": [],
+      "category": "group_reference",
+      "literal_meaning": "Fulani people.",
+      "usage_note": "",
+      "target_group": "Fulani people",
+      "harm_potential": "usually_neutral",
+      "source": "UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "eru",
+      "variants": [],
+      "category": "context_dependent",
+      "literal_meaning": "Slave.",
+      "usage_note": "The annotation guideline treats calling a group of people slaves as a dehumanizing label, and labels such posts Hate.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Gloss copied from the Yoruba annotation guideline (thesis_prism/ANNOTATION_GUIDELINE.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "èyọ",
+      "variants": [
+        "eyo"
+      ],
+      "category": "context_dependent",
+      "literal_meaning": "Monkeys.",
+      "usage_note": "The annotation guideline says that comparing a group of people to animals is a way to demean them, and labels such posts Hate.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Gloss copied from the Yoruba annotation guideline (thesis_prism/ANNOTATION_GUIDELINE.md). Not yet checked by a native Yoruba speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "ofe mmanụ",
+      "variants": [
+        "ofe mmanu"
+      ],
+      "category": "ethnic_slur",
+      "literal_meaning": "Short form of \"ndị ofe mmanụ\", an offensive term for Yoruba people.",
+      "usage_note": "",
+      "target_group": "Yoruba people",
+      "harm_potential": "usually_hateful",
+      "source": "UNVERIFIED. The spelling without \"ndị\" appears in AfriHate posts used in the study (plans/usability-seed-content.md). The author should confirm that it carries the same meaning.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "egbe bere, ugo bere",
+      "variants": [],
+      "category": "proverb_or_idiom",
+      "literal_meaning": "Proverb: let the kite perch and let the eagle perch.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_neutral",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "isi ewu",
+      "variants": [],
+      "category": "context_dependent",
+      "literal_meaning": "Read as the name of a dish in one study post and as an insult about looks and sense in another.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "anụ ọhịa",
+      "variants": [
+        "anu ohia",
+        "anuofia"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "udele",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "nkịta ara",
+      "variants": [
+        "nkita ara"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "onye ara",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "anụmanụ",
+      "variants": [
+        "anumanu"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "onye mgbu",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "isi okpo",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Read as an insult about a person's looks or sense.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "onye nzuzu",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Read as an insult about a person's looks or sense.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "mechie eze ule gị",
+      "variants": [
+        "mechie eze ule gi"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as \"shut your rotten teeth\".",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "onye iberibe",
+      "variants": [],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "igbo",
+      "term": "kitikpa gbagbuo gị",
+      "variants": [
+        "kitikpa gbagbuo gi"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a curse aimed at a person.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "were",
+      "variants": [
+        "weyrey",
+        "werey"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as calling a person mad.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "ọmọ òfò",
+      "variants": [
+        "omo ofo"
+      ],
+      "category": "personal_insult",
+      "literal_meaning": "Read as a personal insult and curse.",
+      "usage_note": "",
+      "target_group": null,
+      "harm_potential": "usually_abusive",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "ọ̀darànmọràn",
+      "variants": [
+        "odaranmoran"
+      ],
+      "category": "context_dependent",
+      "literal_meaning": "Read as \"criminals\".",
+      "usage_note": "\"ọ̀darànmọràn fúlàní\" was read in the study seed posts as calling Fulani people criminals.",
+      "target_group": null,
+      "harm_potential": "context_dependent",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    },
+    {
+      "language": "yoruba",
+      "term": "lule",
+      "variants": [],
+      "category": "context_dependent",
+      "literal_meaning": "\"Fall\" or \"lose\".",
+      "usage_note": "Two study posts with this word, one about football and one about a party losing, were labelled Hate by the model although neither reads as hate.",
+      "target_group": null,
+      "harm_potential": "usually_neutral",
+      "source": "UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, \"Why it fits (my reading)\"). Not yet checked by a native speaker.",
+      "review_status": "needs_review",
+      "reviewed_by": null
+    }
+  ]
+}

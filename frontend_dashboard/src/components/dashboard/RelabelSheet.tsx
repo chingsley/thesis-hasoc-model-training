@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { HateProbCell, PredictionCell } from '@/components/dashboard/post-cells';
+import { CulturalContextPanel } from '@/components/cultural/CulturalContextPanel';
 import type { Label, Post } from '@/lib/types';
 import { modelPrediction, reviewerLabel } from '@/lib/post-labels';
 import { cn } from '@/lib/utils';
@@ -174,6 +175,14 @@ function RelabelForm({
             {post.tweet}
           </p>
         </section>
+
+        {/* Renders nothing when the post has no cultural note. */}
+        <CulturalContextPanel
+          text={post.tweet}
+          language={post.language}
+          variant="compact"
+          className="border-b border-[var(--hg-border)] px-6 py-5"
+        />
 
         <section className="space-y-3 border-b border-[var(--hg-border)] px-6 py-5">
           <SectionHeading>Post details</SectionHeading>

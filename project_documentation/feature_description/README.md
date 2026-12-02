@@ -9,6 +9,7 @@ End-to-end documentation for each HateGuard sidebar module: what the user clicks
 | Overview | [overview.md](./overview.md) |
 | Review & Report | [triage-queue.md](./triage-queue.md) |
 | Explainability | [explainability.md](./explainability.md) |
+| Cultural Context | [cultural-context.md](./cultural-context.md) |
 | Analysis | [analysis.md](./analysis.md) |
 | Classify Posts | [testing-tools.md](./testing-tools.md) |
 | Performance | [performance.md](./performance.md) |

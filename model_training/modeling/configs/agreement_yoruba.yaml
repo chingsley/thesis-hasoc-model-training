@@ -1,0 +1,60 @@
+# Inter-annotator agreement of the Yoruba second-wave annotation.
+# Used by: python -m modeling.scripts.run_agreement --config modeling/configs/agreement_yoruba.yaml
+#
+# Relative paths are relative to the project root (model_training/); `~` is expanded.
+# File patterns under `files` are relative to `root` and may use {batch}, {annotator}
+# and {language}; a pattern with * takes the first match in sorted order. Optional
+# files (final_workbook, hate_review, pre_review_backup) are skipped when absent.
+# The annotation files are only read, never written.
+
+language: yoruba
+root: ../../thesis_prism/facebook_collection/processed_for_annotation/yoruba
+
+labels: [Hate, Abusive, Normal, Invalid]
+invalid_label: Invalid
+hate_label: Hate
+normal_label: Normal
+offensive_labels: [Hate, Abusive]
+label_aliases: {}
+
+# Batch -> [first annotator, second annotator]. Every post of a batch was labelled by
+# this pair; "first" and "second" follow the column order of the batch's diff file.
+batches:
+  B1: [A1, A5]
+  B2: [A1, A2]
+  B3: [A2, A3]
+  B4: [A3, A4]
+  B5: [A4, A5]
+
+files:
+  agreed: annotation_batches/{batch}/labeled/{batch}_agreed.xlsx
+  agreed_label_column: label
+  diff: annotation_batches/{batch}/labeled/{batch}_diff.xlsx
+  diff_label_column: "{annotator}_label"
+  diff_resolved_column: agreed_label
+  # Per-annotator workbooks, in order of preference. Every existing copy is
+  # cross-checked; the first copy holding labels feeds the workbook-only
+  # sensitivity reconstruction (some top-level copies are blank templates).
+  workbooks:
+    - annotation_batches/{batch}/labeled/{batch}_{annotator}_{language}.xlsx
+    - annotation_batches/{batch}/{batch}_{annotator}_{language}.xlsx
+  workbook_label_column: label
+  final_workbook: annotation_batches/{batch}/labeled/{batch}_labeled_final.xlsx
+  # Second-pass check of Hate labels: one row per post that was Hate before the
+  # check, with its label after it.
+  hate_review: annotation_batches/{batch}/labeled/{batch}_hate_targets.xlsx
+  # Final labels saved just before the check was applied (absent for B2, where the
+  # check changed nothing).
+  pre_review_backup: annotation_batches/{batch}/labeled/{batch}_labeled_final_backup_*.xlsx
+
+final_label_files:
+  - ../../thesis_prism/facebook_collection/processed_for_annotation/yoruba/yoruba_dataset_labeled.csv
+  - new_dataset/yoruba_dataset_labeled.csv
+
+# Final labels corrected by hand by the author after the second-pass check.
+corrections:
+  - {id: "2157957741715479", from: Normal, to: Hate, date: "2026-11-08"}
+  - {id: "27287063734286608", from: Normal, to: Hate, date: "2026-11-08"}
+  - {id: "1007399591911321", from: Normal, to: Hate, date: "2026-11-08"}
+  - {id: "1061254266575419", from: Hate, to: Abusive, date: "2026-11-08"}
+  - {id: "1038861965258859", from: Hate, to: Abusive, date: "2026-11-08"}

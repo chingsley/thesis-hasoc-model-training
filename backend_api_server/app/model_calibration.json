@@ -1,0 +1,21 @@
+{
+  "description": "Temperature scaling for the served detection models (app/calibration.py). The service divides a model's logits by its temperature before the softmax, so the probabilities it returns, stores and alerts on are calibrated. The predicted label is unchanged. Each temperature was fitted on the model's dev split by minimising the negative log-likelihood, with model_training/modeling/scripts/run_confidence.py, and applies only to the revision named here. ECE is the expected calibration error on the test split (15 equal-width bins).",
+  "models": {
+    "chingsley/afro-xlmr-igbo-hate": {
+      "revision": "21390babad2f16694acf9723e0f89758032e4992",
+      "temperature": 1.6416203325057142,
+      "fitted_on": "igbo_dev, 667 posts",
+      "fitted_date": "2026-12-01",
+      "test_ece_before": 0.094,
+      "test_ece_after": 0.045
+    },
+    "chingsley/afro-xlmr-yoruba-hate": {
+      "revision": "bd3f382f145c3916093437ea605e73efd9c6a0bc",
+      "temperature": 2.2698807622455006,
+      "fitted_on": "yoruba_dev, 722 posts",
+      "fitted_date": "2026-12-01",
+      "test_ece_before": 0.128,
+      "test_ece_after": 0.050
+    }
+  }
+}

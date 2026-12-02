@@ -92,6 +92,27 @@ CREATE TABLE IF NOT EXISTS app_settings (
   updated_at TEXT NOT NULL,
   updated_by INTEGER
 );
+CREATE TABLE IF NOT EXISTS cultural_terms (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  language TEXT NOT NULL,
+  term TEXT NOT NULL,
+  variants TEXT NOT NULL DEFAULT '[]',
+  match_key TEXT NOT NULL,
+  category TEXT NOT NULL,
+  literal_meaning TEXT NOT NULL DEFAULT '',
+  usage_note TEXT NOT NULL DEFAULT '',
+  target_group TEXT,
+  harm_potential TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  review_status TEXT NOT NULL DEFAULT 'needs_review',
+  reviewed_by TEXT,
+  suggested_by INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (language, match_key)
+);
+CREATE INDEX IF NOT EXISTS idx_cultural_terms_lang_status
+  ON cultural_terms(language, review_status);
 """
 
 

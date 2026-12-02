@@ -9,6 +9,7 @@ import type {
   AlertItem,
   Language,
   Label,
+  CulturalTerm,
 } from '@/lib/types'
 import { prefixMockId, prefixMockMessage } from './sources'
 
@@ -465,4 +466,143 @@ export function generateMockAlerts(): AlertItem[] {
   }
 
   return alerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+}
+
+// --- Cultural context lexicon (mock mode). A sample of the entries of
+// --- backend_api_server/app/cultural_context_seed.json: reviewed glosses, and two entries that
+// --- are not yet reviewed, so that the "not yet reviewed" mark can be seen. Keep the wording
+// --- identical to the seed file. ---
+
+const MOCK_CULTURAL_SOURCE =
+  'Gloss supplied by the author, a native Igbo speaker (search-keyword list, data provenance document).'
+const MOCK_AFRIHATE_SOURCE =
+  'Muhammad et al. (2025), AfriHate, NAACL 2025, Section 3.4.1; cited in thesis Chapter 2, Section 2.4.3.'
+const MOCK_AUTHOR = 'The author (native Igbo speaker)'
+const MOCK_UNVERIFIED_IGBO_SOURCE =
+  'UNVERIFIED. Reading written while the study seed posts were prepared (plans/usability-seed-content.md, "Why it fits (my reading)"). Not yet checked by a native speaker.'
+const MOCK_UNVERIFIED_YORUBA_SOURCE =
+  'UNVERIFIED. Gloss copied from a code comment or file name of the Yoruba search-keyword list (project_documentation/thesis/data-provenance-collection-annotation.md). Not yet checked by a native Yoruba speaker. The usage note is a reading from plans/usability-seed-content.md.'
+
+type MockCulturalSeed = Pick<
+  CulturalTerm,
+  'language' | 'term' | 'category' | 'literal_meaning' | 'harm_potential' | 'source'
+> &
+  Partial<
+    Pick<CulturalTerm, 'variants' | 'usage_note' | 'target_group' | 'reviewed_by' | 'review_status'>
+  >
+
+const MOCK_CULTURAL_SEED: MockCulturalSeed[] = [
+  {
+    language: 'igbo',
+    term: 'alakuba',
+    category: 'religious_slur',
+    literal_meaning: 'An insulting term for Muslims.',
+    target_group: 'Muslims',
+    harm_potential: 'usually_hateful',
+    source: MOCK_CULTURAL_SOURCE,
+  },
+  {
+    language: 'igbo',
+    term: 'awusa',
+    category: 'group_reference',
+    literal_meaning: 'A term for northern Nigerians or Muslims, depending on context.',
+    usage_note:
+      'Not abusive by itself, but it can be combined with other harmful terms to make a post abusive or hateful.',
+    target_group: 'Northern Nigerians or Muslims, depending on context',
+    harm_potential: 'context_dependent',
+    source: MOCK_CULTURAL_SOURCE,
+  },
+  {
+    language: 'igbo',
+    term: 'ndị ofe mmanụ',
+    variants: ['ndi ofe mmanu'],
+    category: 'ethnic_slur',
+    literal_meaning: 'An offensive term for Yoruba people.',
+    target_group: 'Yoruba people',
+    harm_potential: 'usually_hateful',
+    source: MOCK_CULTURAL_SOURCE,
+  },
+  {
+    language: 'igbo',
+    term: 'ndị ala',
+    variants: ['ndi ala'],
+    category: 'context_dependent',
+    literal_meaning: 'Two meanings: "crazy people" or "people of the land".',
+    usage_note:
+      '"Crazy people" is abusive or hateful, depending on use. "People of the land" is a normal use.',
+    harm_potential: 'context_dependent',
+    source: MOCK_CULTURAL_SOURCE,
+  },
+  {
+    language: 'igbo',
+    term: 'ụmụ agụ',
+    variants: ['umu agu'],
+    category: 'context_dependent',
+    literal_meaning: 'Two meanings: "hungry people" or "lion children".',
+    usage_note: 'Which meaning applies depends on the context.',
+    harm_potential: 'context_dependent',
+    source: MOCK_CULTURAL_SOURCE,
+  },
+  ...(['igbo', 'yoruba'] as const).map(
+    (language): MockCulturalSeed => ({
+      language,
+      term: 'Aboki',
+      category: 'context_dependent',
+      literal_meaning: '"Friend" in northern Nigeria.',
+      usage_note: 'It means "friend" in northern Nigeria but can be an insult in the south.',
+      harm_potential: 'context_dependent',
+      source: MOCK_AFRIHATE_SOURCE,
+      reviewed_by: 'Peer-reviewed source (Muhammad et al., 2025)',
+    }),
+  ),
+  // Not yet reviewed: shown with the mark "Not yet reviewed by a native speaker".
+  {
+    language: 'igbo',
+    term: 'onye ara',
+    category: 'personal_insult',
+    literal_meaning: 'Read as a personal insult.',
+    harm_potential: 'usually_abusive',
+    source: MOCK_UNVERIFIED_IGBO_SOURCE,
+    review_status: 'needs_review',
+    reviewed_by: null,
+  },
+  {
+    language: 'yoruba',
+    term: 'oloriburuku',
+    category: 'personal_insult',
+    literal_meaning: 'A cursed or unlucky person.',
+    usage_note:
+      "Read in the study seed posts as a personal insult and as a curse on a person's lineage.",
+    harm_potential: 'usually_abusive',
+    source: MOCK_UNVERIFIED_YORUBA_SOURCE,
+    review_status: 'needs_review',
+    reviewed_by: null,
+  },
+]
+
+let mockCulturalTerms: CulturalTerm[] | null = null
+
+/** In-memory lexicon for the mock-data mode; additions last until the page reloads. */
+export function getMockCulturalTerms(): CulturalTerm[] {
+  if (!mockCulturalTerms) {
+    const now = new Date().toISOString()
+    mockCulturalTerms = MOCK_CULTURAL_SEED.map((seed, index) => ({
+      id: index + 1,
+      variants: [],
+      usage_note: '',
+      target_group: null,
+      reviewed_by: MOCK_AUTHOR,
+      review_status: 'reviewed',
+      ...seed,
+      match_key: '',
+      suggested_by: null,
+      created_at: now,
+      updated_at: now,
+    }))
+  }
+  return mockCulturalTerms
+}
+
+export function setMockCulturalTerms(terms: CulturalTerm[]): void {
+  mockCulturalTerms = terms
 }

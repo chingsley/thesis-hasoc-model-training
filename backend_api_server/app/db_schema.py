@@ -111,6 +111,34 @@ POSTGRES_DDL: list[str] = [
       updated_by INTEGER
     )
     """,
+    # Cultural context lexicon: global reference data, not scoped to an organization.
+    # variants holds a JSON list. suggested_by is a user id without a foreign key, so
+    # removing users (seed --reset-db) never fails on it.
+    """
+    CREATE TABLE IF NOT EXISTS cultural_terms (
+      id SERIAL PRIMARY KEY,
+      language TEXT NOT NULL,
+      term TEXT NOT NULL,
+      variants TEXT NOT NULL DEFAULT '[]',
+      match_key TEXT NOT NULL,
+      category TEXT NOT NULL,
+      literal_meaning TEXT NOT NULL DEFAULT '',
+      usage_note TEXT NOT NULL DEFAULT '',
+      target_group TEXT,
+      harm_potential TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT '',
+      review_status TEXT NOT NULL DEFAULT 'needs_review',
+      reviewed_by TEXT,
+      suggested_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (language, match_key)
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_cultural_terms_lang_status
+    ON cultural_terms(language, review_status)
+    """,
     """
     CREATE INDEX IF NOT EXISTS idx_predictions_user_lang ON predictions(user_id, language)
     """,

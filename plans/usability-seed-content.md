@@ -11,7 +11,7 @@ Prepared 2026-10-31 for the deployed HateGuard app (`https://hateguard.vercel.ap
 | Organization | **HateGuard Study Forum** (fictional, and clearly part of the study) |
 | Posts | 30 in total: 15 Igbo and 15 Yoruba. In each language, 5 Normal, 5 Abuse and 5 Hate. |
 | Source of the posts | AfriHate (published dataset): 29 from our test split and 1 from our dev split (Yoruba Hate, see 4.3) |
-| Labels and probabilities | From the deployed models, computed on the VM on 2026-10-31. The gold label, the model's label and the category agree for all 30. |
+| Labels and probabilities | From the deployed models, computed on the VM on 2026-10-31. The gold label, the model's label and the category agree for all 30. Since the calibration change (2026-12-01), the service shows calibrated probabilities: the labels are the same, and the values participants see are in section 4.4. The tables in 4.1 and 4.2 keep the uncalibrated values the posts were chosen by. |
 | Source shown in the dashboard | `batch`, which is what a real batch upload records. The dataset split is not shown. |
 | Triage state | All posts start as pending: none flagged, none relabelled. |
 | Participant login | `user1@test.com`, display name "Study Participant". It is a normal member of this organization, not an admin, and it is not forced to change its password at first sign-in. You set its password with `--set-password` in your own terminal (asked twice, hidden), and it is never written to a file. **Don't use `Password123@`**: the repo's demo seed (`seed_demo_data.py`) publishes that password for this same email. |
@@ -71,9 +71,9 @@ Every tab includes the three posts from the last 24 hours, so every tab shows al
 
 Expected answers, per language:
 - **T2:** 2 Hate posts in the last 7 days, out of 6 posts in total. The busiest day in the last month is 9 days ago, with 4 posts. The next busiest is today, with 3.
-- **T3:** every Hate post has P(Hate) ≥ 0.99, and every other post has P(Hate) ≤ 0.01. So "P(Hate) ≥ 70% in a date range" equals the number of Hate posts in that range.
-- **T7 (drift chart, last 30 days):** the oldest day in the window (27 days ago) has only a Normal post, so its average P(Hate) is about 0%. Today has one Hate post out of three, so its average is about 33%. The chart's "Hate Δ window" is about +33 points, so the answer is "rose". The word clouds cover all posts, so the timestamps don't change them.
-- **T9:** the newest Hate post (Igbo `test_igbo_00350`, Yoruba `dev_yoruba_00581`) has P(Hate) ≥ 0.9.
+- **T3:** with calibrated probabilities (section 4.4), every Hate post has P(Hate) ≥ 0.92, and every other post has P(Hate) ≤ 0.05. So "P(Hate) ≥ 70% in a date range" equals the number of Hate posts in that range. (Uncalibrated, the bounds were 0.99 and 0.01.)
+- **T7 (drift chart, last 30 days):** the oldest day in the window (27 days ago) has only a Normal post, so its average P(Hate) is about 0% (0.5% in Igbo, 2.5% in Yoruba). Today has one Hate post out of three, so its average is about 34%. The chart's "Hate Δ window" is about +33 points in Igbo and +32 in Yoruba, so the answer is "rose". The word clouds cover all posts, so the timestamps don't change them.
+- **T9:** the newest Hate post (Igbo `test_igbo_00350`, Yoruba `dev_yoruba_00581`) has P(Hate) ≥ 0.9: 0.991 in Igbo and 0.972 in Yoruba, so the alert reads "High-confidence hate detected (99%)" or "(97%)".
   - Alerts are created only for posts from the last hour, and they belong to the organization, not to a language. The seed script runs the app's alert check right after inserting the posts. At that moment, only the **session language's** post is within the hour (25 minutes old). The other language's post is 70 minutes old: the same day, but too old for an alert.
   - The participant therefore sees exactly one "High-confidence hate detected" alert, in their own language. The alert is stored, so it is there whenever the session starts.
   - No other alert type fires. The drift alert needs at least 10 posts from the previous 7 days, and the seed puts 6 there (both languages together).
@@ -152,6 +152,49 @@ Expected answers, per language:
 
 Only 4 test posts gold-labelled Yoruba Hate are both predicted correctly by the deployed model and read as hate (sections 5 and 6 explain the other 4). `dev_yoruba_00581` is the clearest Yoruba Hate post in the dev split, and the deployed model labels it Hate with P = 1.000. The model was not trained on the dev split; it was used only to choose the checkpoint.
 
+The dev split is also where the Yoruba temperature was fitted (section 4.4). That uses only the model's outputs on the dev posts, not their training, so the post stays as new to the model as before.
+
+### 4.4 Calibrated probabilities (what participants see, from 2026-12-01)
+
+The service now applies temperature scaling (`backend_api_server/app/calibration.py`): each model's logits are divided by a temperature fitted on its dev split, 1.6416 for Igbo and 2.2699 for Yoruba (`app/model_calibration.json`). Both deployed models were overconfident: on the test split, the expected calibration error fell from 0.094 to 0.045 (Igbo) and from 0.128 to 0.050 (Yoruba). The labels do not change. The values below come from `seed_study_org.py --check`, run locally on 2026-12-01 with the production revisions (Igbo `21390bab`, Yoruba `bd3f382f`).
+
+| Dataset ID | Label | P(Normal) | P(Abuse) | P(Hate) |
+|---|---|---|---|---|
+| `test_igbo_00334` | Normal | 0.967 | 0.028 | 0.005 |
+| `test_igbo_00642` | Normal | 0.955 | 0.038 | 0.007 |
+| `test_igbo_00125` | Normal | 0.948 | 0.048 | 0.005 |
+| `test_igbo_00340` | Normal | 0.961 | 0.034 | 0.005 |
+| `test_igbo_00093` | Normal | 0.934 | 0.062 | 0.003 |
+| `test_igbo_00540` | Abuse | 0.024 | 0.964 | 0.012 |
+| `test_igbo_00549` | Abuse | 0.024 | 0.962 | 0.013 |
+| `test_igbo_00403` | Abuse | 0.029 | 0.961 | 0.009 |
+| `test_igbo_00221` | Abuse | 0.025 | 0.958 | 0.016 |
+| `test_igbo_00242` | Abuse | 0.024 | 0.959 | 0.017 |
+| `test_igbo_00350` | Hate | 0.006 | 0.003 | 0.991 |
+| `test_igbo_00246` | Hate | 0.006 | 0.003 | 0.991 |
+| `test_igbo_00601` | Hate | 0.005 | 0.003 | 0.992 |
+| `test_igbo_00411` | Hate | 0.008 | 0.003 | 0.989 |
+| `test_igbo_00679` | Hate | 0.005 | 0.003 | 0.991 |
+| `test_yoruba_00061` | Normal | 0.824 | 0.148 | 0.028 |
+| `test_yoruba_00181` | Normal | 0.842 | 0.129 | 0.029 |
+| `test_yoruba_00325` | Normal | 0.826 | 0.142 | 0.033 |
+| `test_yoruba_00805` | Normal | 0.826 | 0.148 | 0.025 |
+| `test_yoruba_00152` | Normal | 0.831 | 0.143 | 0.027 |
+| `test_yoruba_00427` | Abuse | 0.052 | 0.916 | 0.032 |
+| `test_yoruba_00409` | Abuse | 0.052 | 0.916 | 0.032 |
+| `test_yoruba_00637` | Abuse | 0.048 | 0.903 | 0.049 |
+| `test_yoruba_00584` | Abuse | 0.060 | 0.912 | 0.028 |
+| `test_yoruba_00668` | Abuse | 0.053 | 0.911 | 0.036 |
+| `dev_yoruba_00581` | Hate | 0.011 | 0.018 | 0.972 |
+| `test_yoruba_00628` | Hate | 0.011 | 0.009 | 0.980 |
+| `test_yoruba_00226` | Hate | 0.022 | 0.041 | 0.937 |
+| `test_yoruba_00497` | Hate | 0.036 | 0.021 | 0.943 |
+| `test_yoruba_00042` | Hate | 0.025 | 0.051 | 0.923 |
+
+What participants will notice: Igbo posts still look confident (93% to 99%). Yoruba Normal posts now show about 83% confidence and Yoruba Abuse posts about 91%. On Classify Posts (T8), the Plain view words a top probability of 0.7 to 0.9 as "Fairly sure" rather than "Very sure", so read T8's expected wording from the run made before the reset. The drift view (T7) gives the same directions as before, with slightly different numbers. The explanations are unchanged: they are computed on the model's own output, so the cached ones stay valid.
+
+Spares (section 6), calibrated, all with the same label: Igbo Normal 0.957 and 0.949, Igbo Abuse 0.959 and 0.958, Igbo Hate 0.991 and 0.991; Yoruba Normal 0.813 and 0.821, Yoruba Abuse 0.911 and 0.905, `test_yoruba_00376` Hate 0.767, `dev_yoruba_00247` Hate 0.973. `test_yoruba_00376` would no longer pass the seed's Hate bound (0.90).
+
 ## 5. What I left out, and why
 
 | Dataset ID | Gold | Model | Text (verbatim) | Why it is left out |
@@ -191,8 +234,7 @@ In addition, every post from the second-wave Facebook (MCL) data is left out (se
 
 ## 7. Effects on the rest of the study
 
-- **The decision task must exclude these 30 posts.** The plan says its 8 posts per language come from the test split and are not used in the usability tasks.
-- **Yoruba Hate is scarce.** The deployed model gets only 8 of the 25 Yoruba Hate test posts right. This seed uses 4 of them (`00628`, `00226`, `00497`, `00042`), which leaves few correct Yoruba Hate posts for the decision task.
+- **Yoruba Hate is scarce.** The deployed model gets only 8 of the 25 Yoruba Hate test posts right. This seed uses 4 of them (`00628`, `00226`, `00497`, `00042`).
 - **Igbo Hate depends on one slur.** Every Igbo Hate post the model gets right uses *ndị ofe mmanụ*. In T6 and T7, the explanations and the "term that raises toxicity most" will very likely point at it.
 
 ## 8. How the seed runs
@@ -200,7 +242,7 @@ In addition, every post from the second-wave Facebook (MCL) data is left out (se
 `backend_api_server/scripts/seed_study_org.py`:
 - **Stops** if `user1@test.com` would have admin rights. The code's built-in default makes this email an API-key and invite admin. The VM's `.env` replaces that default with your email only, and the script checks that it still does.
 - Reads the 30 texts verbatim from `model_training/dataset/` and checks each gold label.
-- Classifies them again with the models the plan was checked against (`chingsley/afro-xlmr-igbo-hate`, `chingsley/afro-xlmr-yoruba-hate`). It **stops without writing anything** if a label differs from this file, or if a post breaks T3's bound (Hate P(Hate) ≥ 0.99, others ≤ 0.01).
+- Classifies them again with the models the plan was checked against (`chingsley/afro-xlmr-igbo-hate`, `chingsley/afro-xlmr-yoruba-hate`). It **stops without writing anything** if either model is uncalibrated (temperature 1.0), if a label differs from this file, or if a post breaks the bound that T3 and T9 rely on (Hate P(Hate) ≥ 0.90, others ≤ 0.10; before 2026-12-01, uncalibrated, 0.99 and 0.01).
 - Creates the organization and `user1@test.com` if they don't exist, then inserts the 30 posts with the timestamps from section 3, relative to the moment it runs.
 - Runs the app's alert check once, so the T9 alert exists straight away.
 - Pre-computes the four explanations the Posts page requests for each post (plan M3). The VM has no GPU, so a new explanation can pass the dashboard's 25 s limit. The cache is keyed on the model and the text, so it survives every `--reset`, and later runs skip it.

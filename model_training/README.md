@@ -119,6 +119,18 @@ python -m modeling.scripts.run_finetune --config modeling/configs/xlmr_base.yaml
 
 The shell script `modeling/scripts/full_modeling_pipeline.sh` matches the logic in `notebooks/full_modeling_pipeline.ipynb`.
 
+To run the robustness suite (including the tone-mark and diacritic removal scenarios) on a model that is already trained, without retraining, see "Robustness suite" in `modeling/README.md`:
+
+```bash
+python -m modeling.scripts.run_robustness --model runs/afro_xlmr_base/igbo/<timestamp> --lang igbo
+```
+
+To check whether the model's confidence can be relied on (calibration, temperature scaling, the posts left for a moderator at each confidence threshold, and the "High-confidence hate" alert), from the predictions a run saved and without a GPU, see "Confidence analysis" in `modeling/README.md`:
+
+```bash
+python -m modeling.scripts.run_confidence --run-dir runs/afro_xlmr_base/igbo/<timestamp> --name igbo
+```
+
 ## Dataset sources (original / new / merged)
 
 Training and evaluation read from one of three dataset roots, selected by the

@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ConfidenceMeter } from '@/components/explainability/ConfidenceMeter';
 import { ExplanationComparison } from '@/components/explainability/ExplanationComparison';
 import { PlainExplanation } from '@/components/explainability/PlainExplanation';
+import { CulturalContextPanel } from '@/components/cultural/CulturalContextPanel';
 import { usePostExplanation } from '@/hooks/use-explanations';
 import { useViewMode } from '@/lib/store/view-mode';
 import { certaintyPhrase, toLabel } from '@/lib/plain-language';
@@ -430,6 +431,7 @@ export function TextTester() {
                       <PlainExplanation
                         text={submitted?.text ?? ''}
                         label={predictedLabel ?? 'Normal'}
+                        language={submitted?.language}
                         probabilities={result.probabilities}
                         explanation={explanation}
                         loading={explanationLoading}
@@ -466,6 +468,15 @@ export function TextTester() {
                             </p>
                           </div>
                         )}
+                        {submitted ? (
+                          <CulturalContextPanel
+                            text={submitted.text}
+                            language={submitted.language}
+                            variant="technical"
+                            explanation={explanation}
+                            explanationLoading={explanationLoading}
+                          />
+                        ) : null}
                       </div>
                     )}
                   </div>

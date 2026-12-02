@@ -13,6 +13,12 @@
 
 Statements are marked **[verified]** (checked directly against files or code), **[audit]** (computed in the read-only audit, not yet independently recomputed) or **[author]** (the author's account, not yet confirmed by files). Open questions are collected in Section 9.
 
+**Corrections (2026-12-01, recomputed for thesis Chapter 3 §3.3):**
+- Official AfriHate splits: Igbo 631 repeated posts (not 633); texts shared train–dev 120, train–test 135 (not 137), dev–test 23. Yoruba: 12 repeated posts (not 24); shared 3 / 1 / 2.
+- Overlap with the official test splits: the texts of 570 of 821 Igbo and 544 of 819 Yoruba official test posts occur in our training splits. The 446 / 536 in Section 2 count posts by first occurrence.
+- Yoruba final labels after the corrections of 2026-11-08: Normal 10,315; Abusive 4,064; Hate 471; Invalid 150. After the build: 14,833 (Normal 10,300; Abuse 4,063; Hate 470); merged train 15,194 (Normal 9,657; Abuse 5,059; Hate 478). Section 6 gives the earlier counts.
+- Yoruba agreement is now computed by `model_training/modeling/agreement.py` (report in `model_training/reports/agreement/`). The audit's per-class figures are specific agreement, not κ; Hate vs not-Hate κ is 0.353 with Invalid posts dropped and 0.351 with Invalid counted as not-Hate; per-batch Cohen's κ for B3 is 0.593. Annotators recorded no hate target; targets were added during the second-pass check.
+
 Path prefixes used below:
 - `B` = `~/Downloads/Dalhousie_MCS_courses/thesis`
 - `FC` = `B/thesis_prism/facebook_collection`

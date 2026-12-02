@@ -226,18 +226,40 @@ def _prepare_frames(config: TrainingConfig):
     return bundle, train_frame
 
 
+def apply_overrides(
+    config: "TrainingConfig",
+    language_override: Optional[str] = None,
+    seed_override: Optional[int] = None,
+) -> "TrainingConfig":
+    """Apply command-line overrides to a loaded config, in place, and return it.
+
+    ``seed_override`` replaces the YAML seed for the whole run: weight
+    initialisation, data order, weighted sampling, the Optuna trials and the
+    robustness suite. The seed used is recorded in ``metrics.json`` (``config.seed``).
+    """
+    if language_override is not None:
+        config.language = language_override
+    if seed_override is not None:
+        if isinstance(seed_override, bool) or not isinstance(seed_override, int):
+            raise TypeError("seed_override must be an int, got {0!r}".format(seed_override))
+        if seed_override < 0:
+            raise ValueError("seed_override must be >= 0, got {0}".format(seed_override))
+        config.seed = seed_override
+    return config
+
+
 def train_from_config(
     config_path: Optional[Path] = None,
     config: Optional["TrainingConfig"] = None,
     language_override: Optional[str] = None,
+    seed_override: Optional[int] = None,
 ) -> Path:
     torch, AutoModelForSequenceClassification, AutoTokenizer, EarlyStoppingCallback, Trainer, TrainingArguments = _require_transformers()
     if config is None:
         if config_path is None:
             raise ValueError("train_from_config requires either config_path or config")
         config = load_config(config_path)
-    if language_override is not None:
-        config.language = language_override
+    apply_overrides(config, language_override=language_override, seed_override=seed_override)
     seed_everything(config.seed)
     bundle, train_frame = _prepare_frames(config)
     train_dataset = to_hf_dataset(train_frame)
@@ -434,9 +456,14 @@ def predict_texts(model_dir: str, texts, *, batch_size: int = 32, max_length: in
     )
 
 
-def run_cross_lingual_train_eval(config_path: Path, train_language: str, test_language: str) -> Path:
+def run_cross_lingual_train_eval(
+    config_path: Path,
+    train_language: str,
+    test_language: str,
+    seed_override: Optional[int] = None,
+) -> Path:
     config = load_config(config_path)
-    run_dir = train_from_config(config=config, language_override=train_language)
+    run_dir = train_from_config(config=config, language_override=train_language, seed_override=seed_override)
     test_bundle = load_language_bundle(test_language)
     predictions = predict_texts(str(run_dir), test_bundle.test["tweet"].tolist())
     test_metrics = save_evaluation_bundle(run_dir, test_bundle.test, predictions["predictions"], predictions["probabilities"], split_name="{0}_test".format(test_language))
@@ -445,6 +472,7 @@ def run_cross_lingual_train_eval(config_path: Path, train_language: str, test_la
         "train_language": train_language,
         "test_language": test_language,
         "model_name": config.model_name,
+        "seed": config.seed,
         "test_metrics": test_metrics,
     }
     write_json(run_dir / "cross_lingual_{0}_to_{1}.json".format(train_language, test_language), payload)
@@ -508,9 +536,19 @@ def maybe_run_optuna(config, trainer_class, tokenizer, train_frame, dev_frame):
         metrics = trainer.evaluate()
         return metrics.get("eval_macro_f1", 0.0)
 
-    study = optuna.create_study(direction="maximize")
+    study = create_optuna_study(optuna, config.seed)
     study.optimize(objective, n_trials=int(search_space.get("n_trials", 8)))
     return study.best_params
+
+
+def create_optuna_study(optuna, seed: int):
+    """A maximising study whose sampler is seeded, so the same seed tries the same settings.
+
+    Before 2026-12-02 the sampler was unseeded: two runs with seed 42 could try
+    different hyperparameters (the 2026-05 Yoruba AfroXLMR runs differ for this reason).
+    With 8 trials and TPE's default 10 start-up trials, every trial is a seeded random draw.
+    """
+    return optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=seed))
 
 
 def main():

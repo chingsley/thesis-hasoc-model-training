@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
-from . import analytics_service, db, posts_service, user_posts_service
+from . import analytics_service, cultural_context_service, db, posts_service, user_posts_service
 from .auth import (
     bearer_token,
     can_invite_users,
@@ -44,6 +44,14 @@ from .schemas import (
     BatchPredictRequest,
     BatchPredictResponse,
     ChangePasswordRequest,
+    CulturalCategory,
+    CulturalMatch,
+    CulturalMatchRequest,
+    CulturalMatchResponse,
+    CulturalReviewStatus,
+    CulturalTermCreateRequest,
+    CulturalTermInfo,
+    CulturalTermUpdateRequest,
     InviteCreateRequest,
     InviteCreatedResponse,
     InviteInfo,
@@ -88,6 +96,14 @@ def get_router() -> ModelRouter:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.get_conn()
+    try:
+        cultural_context_service.hold_legacy_suggestions()
+    except Exception:  # noqa: BLE001 - must not stop the API
+        logger.exception("cultural context: earlier suggestions could not be moved to 'suggested'")
+    try:
+        cultural_context_service.seed_lexicon()
+    except Exception:  # noqa: BLE001 - a bad seed file must not stop the API
+        logger.exception("cultural context: the seed lexicon could not be loaded")
     model_sets.restore_saved_choice()
     yield
 
@@ -409,6 +425,7 @@ def health() -> HealthResponse:
         status="ok",
         device=router.inference_device,
         models=router.model_map(),
+        temperatures=router.temperature_map(),
         model_set=effective_model_set(),
         use_openai_moderation=moderation_on,
         openai_moderation_model=oai_mod.configured_model() if moderation_on else None,
@@ -834,6 +851,171 @@ def explain(payload: ExplainRequest, user: dict = Depends(get_caller_user)) -> d
     if has_usable:
         db.save_cached_explanation(cache_key, payload.language, result)
     return result
+
+
+# --- Cultural context: notes on culturally specific words ---
+# Reviewed notes and notes not yet reviewed are shown to every signed-in user; the second kind
+# is marked as such by the dashboard. A user's suggestion ("suggested") is held: platform
+# administrators see it, nobody else does, and it is never matched against a post.
+
+
+def _cultural_term_info(row: dict, *, for_admin: bool) -> CulturalTermInfo:
+    data = dict(row)
+    if not for_admin:
+        data["suggested_by"] = None
+    return CulturalTermInfo(**data)
+
+
+def _reviewer_name(user: dict) -> str:
+    # Shown to every user beside the note, so never fall back to the email address.
+    return (user.get("full_name") or "").strip() or "Platform administrator"
+
+
+@app.get("/cultural-context/terms", response_model=list[CulturalTermInfo])
+def list_cultural_terms(
+    language: Language | None = Query(default=None),
+    q: str = Query(default="", max_length=120),
+    category: CulturalCategory | None = Query(default=None),
+    status: Literal["reviewed", "needs_review", "suggested", "all"] | None = Query(default=None),
+    user: dict = Depends(get_caller_user),
+) -> list[CulturalTermInfo]:
+    """Notes for everyone: reviewed and not yet reviewed (no status: both).
+
+    Platform administrators may also list held suggestions (status=suggested) or every row
+    (status=all).
+    """
+    admin = is_platform_admin(user)
+    if status in ("suggested", "all") and not admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Only platform administrators can see suggestions that are awaiting a decision",
+        )
+    wanted: str | tuple[str, ...] | None
+    if status == "all":
+        wanted = None
+    else:
+        wanted = status or cultural_context_service.SHOWN_STATUSES
+    rows = cultural_context_service.list_terms(
+        language=language, status=wanted, category=category, q=q
+    )
+    return [_cultural_term_info(row, for_admin=admin) for row in rows]
+
+
+@app.post("/cultural-context/match", response_model=CulturalMatchResponse)
+def match_cultural_terms(
+    payload: CulturalMatchRequest, user: dict = Depends(get_caller_user)
+) -> CulturalMatchResponse:
+    """Notes for the terms found in a text, reviewed or not yet reviewed (see review_status).
+
+    Held suggestions are never returned. Read-only: the text is not stored or logged.
+    """
+    found = cultural_context_service.match_text(payload.text, payload.language)
+    matches = [
+        CulturalMatch(
+            term_id=int(item["entry"]["id"]),
+            term=item["entry"]["term"],
+            variants=item["entry"]["variants"],
+            matched_text=item["matched_text"],
+            start=item["start"],
+            end=item["end"],
+            category=item["entry"]["category"],
+            literal_meaning=item["entry"]["literal_meaning"],
+            usage_note=item["entry"]["usage_note"],
+            target_group=item["entry"]["target_group"],
+            harm_potential=item["entry"]["harm_potential"],
+            source=item["entry"]["source"],
+            review_status=item["entry"]["review_status"],
+            # Only a reviewed note says who checked it.
+            reviewed_by=(
+                item["entry"]["reviewed_by"]
+                if item["entry"]["review_status"] == "reviewed"
+                else None
+            ),
+        )
+        for item in found
+    ]
+    return CulturalMatchResponse(language=payload.language, matches=matches)
+
+
+@app.post("/cultural-context/terms", response_model=CulturalTermInfo, status_code=201)
+def create_cultural_term(
+    payload: CulturalTermCreateRequest, user: dict = Depends(get_session_user_active)
+) -> CulturalTermInfo:
+    """Platform administrators add a note, reviewed or not yet reviewed. Any other signed-in
+    user files a suggestion, which is held until an administrator accepts it."""
+    admin = is_platform_admin(user)
+    review_status: CulturalReviewStatus = "suggested"
+    reviewed_by: str | None = None
+    suggested_by: int | None = int(user["id"])
+    if admin:
+        review_status = payload.review_status or "reviewed"
+        suggested_by = None
+        if review_status == "reviewed":
+            reviewed_by = (payload.reviewed_by or "").strip() or _reviewer_name(user)
+    try:
+        row = cultural_context_service.create_term(
+            payload.model_dump(exclude={"review_status", "reviewed_by"}),
+            review_status=review_status,
+            reviewed_by=reviewed_by,
+            suggested_by=suggested_by,
+        )
+    except cultural_context_service.DuplicateTermError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except cultural_context_service.UnmatchableTermError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    logger.info(
+        "cultural_term created id=%s language=%s status=%s by_user_id=%s",
+        row["id"],
+        row["language"],
+        row["review_status"],
+        user["id"],
+    )
+    # The creator sees their own entry in full, including a suggestion's status.
+    return _cultural_term_info(row, for_admin=admin)
+
+
+@app.put("/cultural-context/terms/{term_id}", response_model=CulturalTermInfo)
+def update_cultural_term(
+    term_id: int,
+    payload: CulturalTermUpdateRequest,
+    user: dict = Depends(get_session_user_active),
+) -> CulturalTermInfo:
+    """Edit a note, mark it reviewed, or accept a suggestion.
+
+    review_status = "reviewed" approves a note or suggestion; "needs_review" accepts a
+    suggestion as a note that is shown but not yet reviewed. Without review_status, the
+    status stays as it is.
+    """
+    _require_platform_admin(user, "edit cultural context notes")
+    changes = payload.model_dump(exclude_unset=True)
+    if changes.get("review_status") == "reviewed" and not (changes.get("reviewed_by") or "").strip():
+        existing = db.get_cultural_term(term_id)
+        if existing is not None and existing["review_status"] != "reviewed":
+            changes["reviewed_by"] = _reviewer_name(user)
+    try:
+        row = cultural_context_service.update_term(term_id, changes)
+    except cultural_context_service.DuplicateTermError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except cultural_context_service.UnmatchableTermError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Cultural context note not found")
+    logger.info(
+        "cultural_term updated id=%s status=%s by_user_id=%s",
+        row["id"],
+        row["review_status"],
+        user["id"],
+    )
+    return _cultural_term_info(row, for_admin=True)
+
+
+@app.delete("/cultural-context/terms/{term_id}")
+def delete_cultural_term(term_id: int, user: dict = Depends(get_session_user_active)) -> dict:
+    _require_platform_admin(user, "delete cultural context notes")
+    if not cultural_context_service.delete_term(term_id):
+        raise HTTPException(status_code=404, detail="Cultural context note not found")
+    logger.info("cultural_term deleted id=%s by_user_id=%s", term_id, user["id"])
+    return {"status": "ok"}
 
 
 @app.get("/reports/incidents.csv", response_class=PlainTextResponse)

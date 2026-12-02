@@ -61,8 +61,8 @@ This report is append-only for quick experiment logging. Re-run `python -m model
 
 ## Robustness
 
-| Run | Language | Scenario | Macro-F1 | Delta vs Clean | Artefacts |
-| --- | --- | --- | --- | --- | --- |
+| Run | Language | Scenario | Macro-F1 | Delta vs Clean | Share of Posts Changed | Artefacts |
+| --- | --- | --- | --- | --- | --- | --- |
 """
 
 
@@ -111,13 +111,15 @@ def rebuild_phase2_report(runs_dir: Path, report_path: Optional[Path] = None) ->
         )
         for scenario, metrics in payload.get("robustness", {}).items():
             delta = metrics.get("macro_f1_delta_vs_clean")
+            # Runs made before the share was recorded have no "changed_fraction": shown as NA.
             robustness_rows.append(
-                "| {run} | {lang} | {scenario} | {macro_f1} | {delta} | {path} |".format(
+                "| {run} | {lang} | {scenario} | {macro_f1} | {delta} | {changed} | {path} |".format(
                     run=run_name,
                     lang=language,
                     scenario=scenario,
                     macro_f1=_format_metric(metrics.get("macro_f1")),
                     delta=_format_metric(delta),
+                    changed=_format_metric(metrics.get("changed_fraction")),
                     path=str(parent),
                 )
             )
@@ -144,8 +146,8 @@ def rebuild_phase2_report(runs_dir: Path, report_path: Optional[Path] = None) ->
     lines.append("| --- | --- | --- | --- | --- | --- | --- |\n")
     lines.append("\n".join(transfer_rows) if transfer_rows else "")
     lines.append("\n\n## Robustness\n\n")
-    lines.append("| Run | Language | Scenario | Macro-F1 | Delta vs Clean | Artefacts |\n")
-    lines.append("| --- | --- | --- | --- | --- | --- |\n")
+    lines.append("| Run | Language | Scenario | Macro-F1 | Delta vs Clean | Share of Posts Changed | Artefacts |\n")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |\n")
     lines.append("\n".join(robustness_rows) if robustness_rows else "")
     report_path.write_text("".join(lines), encoding="utf-8")
     return report_path

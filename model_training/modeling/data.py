@@ -39,6 +39,16 @@ def load_split(language: str, split: str, dataset_dir: Optional[Path] = None) ->
     if language not in SUPPORTED_LANGUAGES:
         raise ValueError("Unsupported language: {0}".format(language))
     path = dataset_path(language, split, dataset_dir=dataset_dir)
+    return load_frame(path, language, split)
+
+
+def load_frame(path: Path, language: str, split: str) -> pd.DataFrame:
+    """Read one split file (columns id, tweet, label) from any path.
+
+    `load_split` uses it for the files of a dataset root; scripts that evaluate a
+    finished model on a file given by path call it directly.
+    """
+    path = Path(path)
     if not path.exists():
         raise FileNotFoundError(path)
     frame = pd.read_csv(path)

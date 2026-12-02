@@ -21,6 +21,7 @@ FastAPI service for hate-speech classification, dashboard data, analytics, and e
 | `app/posts_service.py` | Test posts + predictions (`predictions_test.csv`) |
 | `app/analytics_service.py` | Volume, drift, clusters, word cloud, alerts, CSV export |
 | `app/explain_service.py` | LIME / SHAP / attention / integrated gradients |
+| `app/cultural_context_service.py` | Cultural context lexicon: matching notes against post text, seed data (`app/cultural_context_seed.json`) |
 | `app/auth.py` | Password hashing, session tokens, API keys, auth dependencies |
 | `app/db.py` | SQLite (users, API keys, sessions, prediction logs, triage, alerts) |
 | `scripts/create_user.py` | Admin CLI: create users and API keys |
@@ -73,6 +74,8 @@ authenticated user's data. Missing/invalid credentials return `401`:
 | HTTP status | When |
 |-------------|------|
 | `401` | Missing/invalid/expired credentials (API key, session token, or login) |
+| `403` | Signed in, but the action needs a platform administrator (e.g. listing held suggestions for cultural context notes) |
+| `409` | Conflict, e.g. a cultural context note for the same term already exists |
 | `404` | Missing model, metrics file, post id, alert id, or API key id |
 | `422` | Invalid JSON or query parameter (e.g. wrong `language`) |
 | `503` | Clustering unavailable (scikit-learn not installed) |
@@ -112,9 +115,15 @@ curl -s http://localhost:8080/health
     "igbo": "chingsley/afro-xlmr-igbo-hate",
     "yoruba": "chingsley/afro-xlmr-yoruba-hate"
   },
+  "temperatures": {
+    "igbo": 1.6416203325057142,
+    "yoruba": 2.2698807622455006
+  },
   "routing": "per_language"
 }
 ```
+
+`temperatures` is the temperature applied to each model's logits before the softmax (temperature scaling, `app/calibration.py`). Every probability the API returns, stores and alerts on is calibrated this way; the label is unchanged. The values come from `app/model_calibration.json` and apply only to the Hub revision named there. `1.0` means the model is served uncalibrated: no entry, another revision, or `MODEL_CALIBRATION=off`.
 
 ---
 
@@ -765,6 +774,140 @@ Install optional deps: `pip install "numpy>=1.26,<2" -r requirements-explain.txt
 
 ---
 
+### `GET /cultural-context/terms`
+
+Notes from the cultural context lexicon: what a culturally specific word can mean, who it refers to and when it is harmful. The lexicon is shared by all organizations.
+
+**Query:**
+
+| Param | Description |
+|-------|-------------|
+| `language` | `igbo` or `yoruba` (optional; omit for both) |
+| `q` | Optional search text. Matches the term, its other spellings, meaning, usage note and target group; tone marks and case are ignored |
+| `category` | Optional: `ethnic_slur`, `religious_slur`, `group_reference`, `personal_insult`, `context_dependent`, `proverb_or_idiom`, `political_reference` |
+| `status` | Optional. `reviewed` or `needs_review`: for everyone. Omitted: both (every note shown to users). `suggested` (held suggestions from users) and `all` (every row): platform administrators only; anyone else gets `403` |
+
+**Handler:** `main.py` (`/cultural-context/terms`) · **Logic:** `cultural_context_service.py`, `db.py`
+
+```bash
+curl -s "http://localhost:8080/cultural-context/terms?language=igbo&q=mmanu" -H "X-API-Key: $KEY"
+```
+
+```json
+[
+  {
+    "id": 3,
+    "language": "igbo",
+    "term": "ndị ofe mmanụ",
+    "variants": ["ndi ofe mmanu"],
+    "match_key": "ndi ofe mmanu",
+    "category": "ethnic_slur",
+    "literal_meaning": "An offensive term for Yoruba people.",
+    "usage_note": "",
+    "target_group": "Yoruba people",
+    "harm_potential": "usually_hateful",
+    "source": "Gloss supplied by the author, a native Igbo speaker (...)",
+    "review_status": "reviewed",
+    "reviewed_by": "The author (native Igbo speaker)",
+    "suggested_by": null,
+    "created_at": "...",
+    "updated_at": "..."
+  }
+]
+```
+
+`harm_potential` is one of `usually_hateful`, `usually_abusive`, `context_dependent`, `usually_neutral`. `suggested_by` (a user id) is returned to platform administrators only.
+
+`review_status` is one of:
+- `reviewed`: checked by a native speaker or taken from a named source;
+- `needs_review`: shown to everyone like a reviewed note (author's decision, 2026-11-30), but the dashboard marks it "Not yet reviewed by a native speaker"; `reviewed_by` is empty;
+- `suggested`: a user's suggestion, held until a platform administrator accepts it. It is listed for administrators only and never matched against a post.
+
+---
+
+### `POST /cultural-context/match`
+
+Finds the notes for the terms in a text: `reviewed` notes and `needs_review` notes (each match carries its `review_status`, so the caller can mark a note that no native speaker has checked yet). Held suggestions (`suggested`) are never returned, to any caller. Read-only: the text is not stored, logged or classified.
+
+**Body:**
+
+```json
+{ "text": "string (1–5000 chars)", "language": "igbo" | "yoruba" }
+```
+
+**Matching rules:** text and terms are compared after removing tone marks and under-dots and ignoring case; a term matches whole words only (never part of a longer word); multi-word terms must appear as the same words in order; the longest match wins and matches never overlap; single-word terms shorter than 3 letters are ignored. `start` and `end` are offsets into the original text in Unicode code points (Python string indices; `end` is exclusive).
+
+**Handler:** `main.py` (`/cultural-context/match`) · **Logic:** `cultural_context_service.match_terms`
+
+```bash
+curl -s http://localhost:8080/cultural-context/match \
+  -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"text":"@username ndi ofe mmanu can never be trusted..","language":"igbo"}'
+```
+
+```json
+{
+  "language": "igbo",
+  "matches": [
+    {
+      "term_id": 3,
+      "term": "ndị ofe mmanụ",
+      "variants": ["ndi ofe mmanu"],
+      "matched_text": "ndi ofe mmanu",
+      "start": 10,
+      "end": 23,
+      "category": "ethnic_slur",
+      "literal_meaning": "An offensive term for Yoruba people.",
+      "usage_note": "",
+      "target_group": "Yoruba people",
+      "harm_potential": "usually_hateful",
+      "source": "Gloss supplied by the author, a native Igbo speaker (...)",
+      "review_status": "reviewed",
+      "reviewed_by": "The author (native Igbo speaker)"
+    }
+  ]
+}
+```
+
+For a `needs_review` note, `review_status` is `"needs_review"` and `reviewed_by` is `null`.
+
+---
+
+### `POST /cultural-context/terms` · `PUT /cultural-context/terms/{id}` · `DELETE /cultural-context/terms/{id}`
+
+Dashboard session only (`Authorization: Bearer <token>`).
+
+- **`POST`** — a platform administrator adds a note (`review_status` defaults to `reviewed`; `needs_review` adds it as not yet reviewed). Any other signed-in user files a **suggestion**: the server forces `review_status` to `suggested` and records `suggested_by`, whatever the body says. Returns `201` with the note; `409` if a note with the same term (ignoring tone marks and case) already exists in that language; `422` if a field is invalid or the term is too short to match reliably.
+- **`PUT`** — platform administrators only. Send only the fields to change.
+  - `{"review_status": "reviewed"}` marks a note as reviewed or approves a suggestion; `reviewed_by` then defaults to the administrator's name (never the email address).
+  - `{"review_status": "needs_review"}` accepts a suggestion as a note that is not yet reviewed, or moves a reviewed note back; `reviewed_by` is cleared.
+  - Without `review_status` the state stays as it is (a suggestion stays held). `"suggested"` is not accepted in a request (`422`).
+- **`DELETE`** — platform administrators only.
+
+**Body (`POST`):**
+
+```json
+{
+  "language": "igbo" | "yoruba",
+  "term": "string (2–80 chars)",
+  "variants": ["up to 12 other spellings, 80 chars each"],
+  "category": "ethnic_slur | religious_slur | group_reference | personal_insult | context_dependent | proverb_or_idiom | political_reference",
+  "literal_meaning": "string (2–300 chars)",
+  "usage_note": "optional, up to 1000 chars",
+  "target_group": "optional, up to 120 chars",
+  "harm_potential": "usually_hateful | usually_abusive | context_dependent | usually_neutral",
+  "source": "optional, up to 500 chars",
+  "review_status": "administrators only: reviewed | needs_review",
+  "reviewed_by": "administrators only, up to 120 chars"
+}
+```
+
+**Handler:** `main.py` · **Logic:** `cultural_context_service.py` (`create_term`, `update_term`, `delete_term`)
+
+See [feature_description/cultural-context.md](./feature_description/cultural-context.md) for the dashboard flow and [thesis/cultural-context-notes.md](./thesis/cultural-context-notes.md) for the design and the provenance of every seed note.
+
+---
+
 ### `GET /reports/incidents.csv`
 
 Download a CSV of posts with triage status `reported`.
@@ -799,6 +942,7 @@ test_igbo_00001,example tweet,Abuse,Abuse,0.001,true,2026-08-27
 | `/posts`, word cloud, clusters | `predictions_test.csv` (local or Hugging Face) |
 | `/analytics/volume`, `/analytics/drift`, `/alerts` | SQLite prediction log (`DASHBOARD_DB_PATH`, default `dashboard.db`) |
 | Triage / flag | SQLite triage table merged into post responses |
+| `/cultural-context/*` | `cultural_terms` table (SQLite or PostgreSQL), seeded once from `app/cultural_context_seed.json` |
 
 ---
 

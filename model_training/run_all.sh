@@ -16,6 +16,8 @@
 # Overrides (optional):
 #   CUDA_VISIBLE_DEVICES=0 ./run_all.sh   # use the other GPU
 #   VENV_DIR=/path/to/venv ./run_all.sh   # use a specific venv
+#   SEED=43 ./run_all.sh                  # repeat all nine jobs with another seed
+#                                          # (default: each config's seed, 42)
 #
 # Venv resolution order (first match wins):
 #   1. $VENV_DIR (explicit override)
@@ -69,6 +71,14 @@ fi
 mkdir -p logs
 STAMP="$(date -u +%Y%m%d_%H%M%S)"
 LOG="logs/training_${STAMP}.log"
+SEED_ARGS=()
+if [[ -n "${SEED:-}" ]]; then
+  if ! [[ "$SEED" =~ ^[0-9]+$ ]]; then
+    echo "ERROR: SEED must be a non-negative integer, got '$SEED'" >&2
+    exit 1
+  fi
+  SEED_ARGS=(--seed "$SEED")
+fi
 echo "Master log: $LOG"
 
 {
@@ -77,6 +87,7 @@ echo "Master log: $LOG"
   echo "Venv                 : $VENV_DIR"
   echo "CUDA_VISIBLE_DEVICES : $CUDA_VISIBLE_DEVICES"
   echo "HF_HOME              : $HF_HOME"
+  echo "SEED                 : ${SEED:-config default (42)}"
   echo
 
   echo "=== GPU snapshot ==="
@@ -100,49 +111,49 @@ PY
   echo
   echo "=== [1/9] xlm-roberta-base | igbo ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/xlmr_base.yaml --lang igbo --full
+      --config modeling/configs/xlmr_base.yaml --lang igbo --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [2/9] xlm-roberta-base | yoruba ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/xlmr_base.yaml --lang yoruba --full
+      --config modeling/configs/xlmr_base.yaml --lang yoruba --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [3/9] afro-xlmr-base | igbo ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/afroxlmr_base.yaml --lang igbo --full
+      --config modeling/configs/afroxlmr_base.yaml --lang igbo --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [4/9] afro-xlmr-base | yoruba ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/afroxlmr_base.yaml --lang yoruba --full
+      --config modeling/configs/afroxlmr_base.yaml --lang yoruba --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [5/9] afriberta-large | igbo ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/afriberta_large.yaml --lang igbo --full
+      --config modeling/configs/afriberta_large.yaml --lang igbo --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [6/9] afriberta-large | yoruba ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/afriberta_large.yaml --lang yoruba --full
+      --config modeling/configs/afriberta_large.yaml --lang yoruba --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [7/9] joint igbo + yoruba ==="
   python -m modeling.scripts.run_finetune \
-      --config modeling/configs/joint_igbo_yoruba.yaml --full
+      --config modeling/configs/joint_igbo_yoruba.yaml --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [8/9] cross-lingual: train igbo, test yoruba ==="
   python -m modeling.scripts.run_finetune \
       --config modeling/configs/afroxlmr_base.yaml \
-      --train-lang igbo --test-lang yoruba --full
+      --train-lang igbo --test-lang yoruba --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [9/9] cross-lingual: train yoruba, test igbo ==="
   python -m modeling.scripts.run_finetune \
       --config modeling/configs/afroxlmr_base.yaml \
-      --train-lang yoruba --test-lang igbo --full
+      --train-lang yoruba --test-lang igbo --full ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}
 
   echo
   echo "=== [explain] XAI artefacts (LIME / SHAP / attention / integrated gradients) ==="

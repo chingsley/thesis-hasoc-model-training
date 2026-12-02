@@ -319,6 +319,7 @@ export default function Explainability() {
               <ExplanationView
                 text={selectedPost.tweet}
                 label={explanation.label}
+                language={selectedPost.language}
                 probabilities={selectedPost.probabilities}
                 explanation={explanation}
                 loadingMethods={loadingMethods}

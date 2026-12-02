@@ -16,11 +16,14 @@ import { REVIEW_AND_REPORT_TITLE } from '@/lib/module-names'
 import { LABEL_ORDER, PLAIN_LABELS, plural } from '@/lib/plain-language'
 import { TechnicalName } from '@/components/ui/technical-name'
 import { cn } from '@/lib/utils'
-import type { ExplanationPayload, Label } from '@/lib/types'
+import { CulturalContextPanel } from '@/components/cultural/CulturalContextPanel'
+import type { ExplanationPayload, Label, Language } from '@/lib/types'
 
 interface PlainExplanationProps {
   text: string
   label: Label
+  /** Language of the post; when given, the cultural context notes for the post are shown. */
+  language?: Language
   probabilities?: { normal: number; abuse: number; hate: number }
   /** Merged results so far; null when explanations cannot be computed for this post. */
   explanation: ExplanationPayload | null
@@ -312,11 +315,13 @@ function Reliability({
 
 /**
  * Plain-language explanation of one post: the decision, the words behind it (the four
- * explanation methods merged into one answer), and whether the explanation can be relied on.
+ * explanation methods merged into one answer), whether the explanation can be relied on, and
+ * the cultural context notes for the words in the post.
  */
 export function PlainExplanation({
   text,
   label,
+  language,
   probabilities,
   explanation,
   loading,
@@ -351,6 +356,16 @@ export function PlainExplanation({
           {unavailableReason ?? 'No explanation is available for this post.'}
         </p>
       )}
+
+      {language ? (
+        <CulturalContextPanel
+          text={text}
+          language={language}
+          variant="plain"
+          explanation={explanation}
+          explanationLoading={loading}
+        />
+      ) : null}
 
       <p className="text-xs leading-relaxed text-[var(--hg-muted)]">
         HateGuard can be wrong. Meaning depends on context, sarcasm and who is speaking, so review

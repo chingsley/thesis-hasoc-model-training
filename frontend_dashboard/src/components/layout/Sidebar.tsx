@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   AlertTriangle,
   BrainCircuit,
+  BookOpenText,
   BarChart3,
   Beaker,
   Gauge,
@@ -43,6 +44,7 @@ const navSections: NavSection[] = [
     title: 'Analytics',
     items: [
       { to: '/explainability', label: 'Explainability', icon: BrainCircuit },
+      { to: '/cultural-context', label: 'Cultural Context', icon: BookOpenText },
       { to: '/analysis', label: 'Analysis', icon: BarChart3 },
       { to: '/performance', label: 'Performance', icon: Gauge },
     ],

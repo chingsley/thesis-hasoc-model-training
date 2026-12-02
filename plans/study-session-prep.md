@@ -28,8 +28,7 @@ vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d
 1. **Create the participant accounts.** Sign in as platform admin, then go to Settings → Team invites. Set Organization to HateGuard Study Forum, enter the email and send the invite. Copy the temporary password; it is shown only once.
 2. **Set each account's password.** In a private window, sign in once with each new account and change its password to the one the participant will use. The dashboard forces this change at first sign-in, so doing it in advance keeps T1 a plain sign-in. Don't use `Password123@`.
 3. **Choose the T8 sentence and file.** Avoid content the model labels Hate with P ≥ 0.9: it creates a newer alert, which changes the T9 answer. Send the content to Claude to pre-compute its explanations; this is not done yet. Since the plain-language views were added (branch `ft-lay-usability`), Classify Posts requests all four explanation methods for the T8 sentence, not SHAP only, so pre-compute all four.
-4. **Decision task.** Its posts must not include any of the 30 seed posts (seed content, section 7).
-5. **`user1@test.com`** is not used. Its password is random, so it cannot sign in. To use it anyway, run the password command below in your own terminal; it asks for the password twice and rejects `Password123@`.
+4. **`user1@test.com`** is not used. Its password is random, so it cannot sign in. To use it anyway, run the password command below in your own terminal; it asks for the password twice and rejects `Password123@`.
 
    ```bash
    ssh -t -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d7bcc6.mexicocentral.cloudapp.azure.com \
@@ -45,7 +44,7 @@ vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d
    curl -s https://hateguard-d7bcc6.mexicocentral.cloudapp.azure.com/health
    ```
 
-   The response must show `"status":"ok"`, `"model_set":"original"` and `"use_openai_moderation":false`.
+   The response must show `"status":"ok"`, `"model_set":"original"` and `"use_openai_moderation":false`. Since the calibration change (2026-12-01, not deployed yet), it must also show `"temperatures"` of about `1.64` for `igbo` and `2.27` for `yoruba`. A value of `1.0` means the probabilities are uncalibrated, and the answer keys below no longer hold.
 
 3. **Before each participant**, run steps a and b, between 10:00 and 19:00 Halifax time on the session day.
 
@@ -67,6 +66,7 @@ vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d
    ```
 
    The reset takes about 1 minute. Its output must include:
+   - `igbo: revision 21390bab, temperature 1.6416` and `yoruba: revision bd3f382f, temperature 2.2699` (the script stops if either model is uncalibrated)
    - `All 30 posts match the plan's labels and P(Hate) bounds.`
    - `Inserted 30 posts; igbo is the session language`
    - exactly one `alert: hate_threshold ...` line
@@ -90,9 +90,10 @@ Read the final answer from the dashboard at task time.
 | Custom (opens on the last 7 days) | 2 | 2 | 2 |
 
 - **T2:** 2 Hate posts in the last 7 days, out of 6 posts in total. The busiest day in the last month is 9 days ago, with 4 posts; the next is today, with 3.
-- **T3:** every Hate post has P(Hate) ≥ 0.99 and every other post has P(Hate) ≤ 0.01. The number of posts with P(Hate) ≥ 70% in a range therefore equals the number of Hate posts in it.
-- **T7:** rose. The "Hate Δ window" is about +33 points.
-- **T9:** one "High-confidence hate detected (100%)" alert. In Igbo it is `test_igbo_00350` ("@username ndi ofe mmanu can never be trusted.."). In Yoruba it is `dev_yoruba_00581` ("Oloriburuku Omo IPOB. Go back to your land."). If a T8 input was labelled Hate with P ≥ 0.9, a newer alert comes first.
+- **T3:** with calibrated probabilities (2026-12-01), every Hate post has P(Hate) ≥ 0.92 and every other post has P(Hate) ≤ 0.05. The number of posts with P(Hate) ≥ 70% in a range therefore equals the number of Hate posts in it.
+- **T4:** the calibrated probabilities of every seeded post are in `usability-seed-content.md`, section 4.4.
+- **T7:** rose. The "Hate Δ window" is about +33 points in Igbo and +32 in Yoruba.
+- **T9:** one "High-confidence hate detected" alert: 99% in Igbo, 97% in Yoruba (100% before the calibration change). In Igbo it is `test_igbo_00350` ("@username ndi ofe mmanu can never be trusted.."). In Yoruba it is `dev_yoruba_00581` ("Oloriburuku Omo IPOB. Go back to your land."). If a T8 input was labelled Hate with P ≥ 0.9, a newer alert comes first.
 
 ## After the last session of the day
 

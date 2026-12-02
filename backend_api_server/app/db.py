@@ -1,4 +1,4 @@
-"""Persistence for triage, predictions, auth, and alerts.
+"""Persistence for triage, predictions, auth, alerts, and the cultural context lexicon.
 
 SQLite when `DATABASE_URL` is unset (`DASHBOARD_DB_PATH` / `dashboard.db`).
 PostgreSQL when `DATABASE_URL` (or `POSTGRES_URL`) is set — use with Neon, Vercel Postgres, or local Postico.
@@ -1017,3 +1017,163 @@ def set_app_setting(key: str, value: str, updated_by: int | None = None) -> None
                 " VALUES (?, ?, ?, ?)",
                 (key, value, utc_now(), updated_by),
             )
+
+
+# --- Cultural context lexicon (global reference data; see cultural_context_service) ---
+
+_CULTURAL_TERM_COLUMNS = (
+    "id, language, term, variants, match_key, category, literal_meaning, usage_note,"
+    " target_group, harm_potential, source, review_status, reviewed_by, suggested_by,"
+    " created_at, updated_at"
+)
+
+
+def _cultural_term_dict(row: dict[str, Any]) -> dict[str, Any]:
+    import json
+
+    out = dict(row)
+    try:
+        variants = json.loads(out.get("variants") or "[]")
+    except (TypeError, ValueError):
+        variants = []
+    out["variants"] = [str(v) for v in variants] if isinstance(variants, list) else []
+    return out
+
+
+def list_cultural_terms(
+    *,
+    language: str | None = None,
+    status: str | tuple[str, ...] | list[str] | None = None,
+    category: str | None = None,
+) -> list[dict[str, Any]]:
+    """status: one review status, several of them, or None for every status."""
+    conn = get_conn()
+    query = f"SELECT {_CULTURAL_TERM_COLUMNS} FROM cultural_terms WHERE 1=1"
+    params: list[Any] = []
+    if language is not None:
+        query += " AND language = ?"
+        params.append(language)
+    if status is not None:
+        statuses = [status] if isinstance(status, str) else list(status)
+        if not statuses:
+            return []
+        query += f" AND review_status IN ({', '.join('?' for _ in statuses)})"
+        params.extend(statuses)
+    if category is not None:
+        query += " AND category = ?"
+        params.append(category)
+    query += " ORDER BY match_key, id"
+    with _lock:
+        rows = conn.execute(query, params).fetchall()
+    return [_cultural_term_dict(row) for row in rows]
+
+
+def get_cultural_term(term_id: int) -> dict[str, Any] | None:
+    conn = get_conn()
+    with _lock:
+        row = conn.execute(
+            f"SELECT {_CULTURAL_TERM_COLUMNS} FROM cultural_terms WHERE id = ?", (term_id,)
+        ).fetchone()
+    return _cultural_term_dict(row) if row is not None else None
+
+
+def get_cultural_term_by_key(language: str, match_key: str) -> dict[str, Any] | None:
+    conn = get_conn()
+    with _lock:
+        row = conn.execute(
+            f"SELECT {_CULTURAL_TERM_COLUMNS} FROM cultural_terms"
+            " WHERE language = ? AND match_key = ?",
+            (language, match_key),
+        ).fetchone()
+    return _cultural_term_dict(row) if row is not None else None
+
+
+def insert_cultural_term(row: dict[str, Any]) -> int:
+    import json
+
+    conn = get_conn()
+    now = utc_now()
+    with _lock, conn:
+        cursor = conn.execute(
+            "INSERT INTO cultural_terms (language, term, variants, match_key, category,"
+            " literal_meaning, usage_note, target_group, harm_potential, source,"
+            " review_status, reviewed_by, suggested_by, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+            (
+                row["language"],
+                row["term"],
+                json.dumps(row.get("variants") or [], ensure_ascii=False),
+                row["match_key"],
+                row["category"],
+                row.get("literal_meaning") or "",
+                row.get("usage_note") or "",
+                row.get("target_group"),
+                row["harm_potential"],
+                row.get("source") or "",
+                row["review_status"],
+                row.get("reviewed_by"),
+                row.get("suggested_by"),
+                now,
+                now,
+            ),
+        )
+        created = cursor.fetchone()
+    return int(created["id"]) if created else int(cursor.lastrowid)
+
+
+_CULTURAL_TERM_EDITABLE = frozenset(
+    {
+        "term",
+        "variants",
+        "match_key",
+        "category",
+        "literal_meaning",
+        "usage_note",
+        "target_group",
+        "harm_potential",
+        "source",
+        "review_status",
+        "reviewed_by",
+    }
+)
+
+
+def update_cultural_term(term_id: int, updates: dict[str, Any]) -> dict[str, Any] | None:
+    import json
+
+    fields = {key: value for key, value in updates.items() if key in _CULTURAL_TERM_EDITABLE}
+    if "variants" in fields:
+        fields["variants"] = json.dumps(fields["variants"] or [], ensure_ascii=False)
+    if not fields:
+        return get_cultural_term(term_id)
+    assignments = ", ".join(f"{key} = ?" for key in fields)
+    conn = get_conn()
+    with _lock, conn:
+        cursor = conn.execute(
+            f"UPDATE cultural_terms SET {assignments}, updated_at = ? WHERE id = ?",
+            (*fields.values(), utc_now(), term_id),
+        )
+        if cursor.rowcount == 0:
+            return None
+    return get_cultural_term(term_id)
+
+
+def delete_cultural_term(term_id: int) -> bool:
+    conn = get_conn()
+    with _lock, conn:
+        cursor = conn.execute("DELETE FROM cultural_terms WHERE id = ?", (term_id,))
+    return cursor.rowcount > 0
+
+
+def hold_suggested_cultural_terms() -> int:
+    """Give the status 'suggested' to user suggestions still stored as 'needs_review'.
+
+    One-off data migration; cultural_context_service.hold_legacy_suggestions guards it.
+    """
+    conn = get_conn()
+    with _lock, conn:
+        cursor = conn.execute(
+            "UPDATE cultural_terms SET review_status = 'suggested'"
+            " WHERE review_status = 'needs_review' AND suggested_by IS NOT NULL"
+        )
+    return max(int(cursor.rowcount or 0), 0)
