@@ -265,12 +265,19 @@ def user_toxic_terms(
 ) -> list[dict[str, Any]]:
     """Rank words by *model-measured* toxicity, not raw frequency.
 
-    For each Hate/Abuse post, each candidate word is removed in turn and the
-    post re-classified; a word's contribution is the drop in toxic probability
-    (1 - prob_normal) it causes. `value` = total contribution across the log
-    (mean drop x occurrences), so a word must be both common AND toxic-driving
-    to rank high. Target words like "biafra" score ~0 unless they themselves
-    raise the toxicity score.
+    Each Hate/Abuse post is reduced to its candidate words (lower case, words of
+    3+ characters, stopwords removed) and scored; each of its first
+    ``_TOXIC_TERMS_MAX_WORDS_PER_POST`` distinct words (in order of appearance) is
+    then removed in turn and the reduced post re-scored. A word's contribution is
+    the drop in toxic probability (1 - prob_normal) relative to the reduced post,
+    so the comparison isolates that one word. `value` = total contribution across
+    the log (mean drop x occurrences), so a word must be both common AND
+    toxic-driving to rank high. Target words like "biafra" score ~0 unless they
+    themselves raise the toxicity score.
+
+    Changed 2026-12-02: the baseline was the stored score of the full original
+    post (so every drop also counted the removal of punctuation, stopwords and
+    short words), and the candidates were the first 25 words in alphabetical order.
     """
     posts = [
         post
@@ -287,27 +294,42 @@ def user_toxic_terms(
         return cached[1]
 
     tasks: list[tuple[str, int, str]] = []  # (word, post index, reduced text)
-    baselines: list[float] = []
+    reduced_posts: dict[int, str] = {}  # post index -> the post reduced to its candidate words
     for idx, post in enumerate(posts):
         tokens = [
             token
             for token in _word_re.findall(post["tweet"].lower())
             if len(token) > 2 and token not in _STOPWORDS
         ]
-        baselines.append(1.0 - post["probabilities"]["normal"])
-        for word in sorted(set(tokens))[:_TOXIC_TERMS_MAX_WORDS_PER_POST]:
+        # First N distinct words in order of appearance (not alphabetical, which would
+        # never test words late in the alphabet in long posts).
+        candidates = list(dict.fromkeys(tokens))[:_TOXIC_TERMS_MAX_WORDS_PER_POST]
+        for word in candidates:
             reduced = " ".join(token for token in tokens if token != word)
             if reduced.strip():
                 tasks.append((word, idx, reduced))
+                reduced_posts[idx] = " ".join(tokens)
+    if not tasks:
+        _toxic_terms_cache[cache_key] = (fingerprint, [])
+        return []
+
+    batch_size = 16
+
+    def toxic_scores(texts: list[str]) -> list[float]:
+        scores: list[float] = []
+        for start in range(0, len(texts), batch_size):
+            results = predict_fn(texts[start : start + batch_size])
+            scores.extend(1.0 - result["probabilities"]["normal"] for result in results)
+        return scores
+
+    # Baseline = the same reduced text with every candidate word kept, scored by the
+    # same model, so a drop measures the removal of one word and nothing else.
+    baseline_indexes = sorted(reduced_posts)
+    baselines = dict(zip(baseline_indexes, toxic_scores([reduced_posts[i] for i in baseline_indexes])))
 
     contributions: dict[str, list[float]] = defaultdict(list)
-    batch_size = 16
-    for start in range(0, len(tasks), batch_size):
-        chunk = tasks[start : start + batch_size]
-        results = predict_fn([task[2] for task in chunk])
-        for (word, idx, _), result in zip(chunk, results):
-            toxic_prob = 1.0 - result["probabilities"]["normal"]
-            contributions[word].append(baselines[idx] - toxic_prob)
+    for (word, idx, _), toxic_prob in zip(tasks, toxic_scores([task[2] for task in tasks])):
+        contributions[word].append(baselines[idx] - toxic_prob)
 
     ranked = []
     for word, drops in contributions.items():

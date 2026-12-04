@@ -31,6 +31,8 @@ prediction log (Hate/Abuse posts only):
 
 ## 3. Method: leave-one-out word attribution
 
+**Corrected 2026-12-02** (`analytics_service.user_toxic_terms`, tests in `backend_api_server/tests/test_toxic_terms.py`). Each post is first reduced to its candidate words (lower case, `\w+` words of three or more characters, stopwords removed), and `x` below means that reduced text: the baseline `s(x)` is now computed by the same model on the reduced text, not taken from the stored score of the original post. Before, every drop also counted the removal of punctuation, stopwords and short words. The candidates are now the first 25 distinct words **in order of appearance**; before, they were the first 25 in alphabetical order, so words late in the alphabet were never tested in long posts.
+
 Let `s(x) = 1 − p_normal(x)` be the model's toxicity score for text `x` (probability that the
 text is **not** Normal, covering both Hate and Abuse). For each Hate/Abuse post `x` in the
 user's log (newest 80, `TOXIC_TERMS_MAX_POSTS`) and each candidate word `w` in `x`:
