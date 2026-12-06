@@ -1,5 +1,7 @@
 # Usability study seed: content for review
 
+> **Archive (2026-12-05).** The study seed is now `backend_api_server/scripts/seed.py`, the only seed, for both the local and the test (study VM) environment. It uses 12 of the 30 posts below (2 Normal, 2 Abuse and 2 Hate per language), new timestamps and new accounts; its header lists them. This file is kept because it records why each post was chosen, and because the cultural context notes cite its readings ("Why it fits (my reading)") as their source. The answer keys below describe the old 30-post seed; the current ones are in `plans/study-session-prep.md`.
+
 Prepared 2026-10-31 for the deployed HateGuard app (`https://hateguard.vercel.app`, API on the Azure VM). **Seeded on the VM on 2026-11-02** with `backend_api_server/scripts/seed_study_org.py`, which inserts exactly what this file lists (section 8).
 
 **Content warning:** the Abuse and Hate posts below contain real insults and ethnic slurs from the AfriHate dataset.
@@ -14,7 +16,7 @@ Prepared 2026-10-31 for the deployed HateGuard app (`https://hateguard.vercel.ap
 | Labels and probabilities | From the deployed models, computed on the VM on 2026-10-31. The gold label, the model's label and the category agree for all 30. Since the calibration change (2026-12-01), the service shows calibrated probabilities: the labels are the same, and the values participants see are in section 4.4. The tables in 4.1 and 4.2 keep the uncalibrated values the posts were chosen by. |
 | Source shown in the dashboard | `batch`, which is what a real batch upload records. The dataset split is not shown. |
 | Triage state | All posts start as pending: none flagged, none relabelled. |
-| Participant login | `user1@test.com`, display name "Study Participant". It is a normal member of this organization, not an admin, and it is not forced to change its password at first sign-in. You set its password with `--set-password` in your own terminal (asked twice, hidden), and it is never written to a file. **Don't use `Password123@`**: the repo's demo seed (`seed_demo_data.py`) publishes that password for this same email. |
+| Participant login | `user1@test.com`, display name "Study Participant". It is a normal member of this organization, not an admin, and it is not forced to change its password at first sign-in. You set its password with `--set-password` in your own terminal (asked twice, hidden), and it is never written to a file. (Superseded 2026-12-05: the single seed sets every password from `SEED_PASSWORD` in `.env`.) |
 | Other study accounts | You add them from the dashboard as platform admin. Invited accounts get a temporary password and **must change it at first sign-in**. If T1 should be a plain sign-in, sign in once with each invited account before its session. |
 | Your own account | Unchanged. As platform admin you can switch into the study organization. |
 
@@ -73,11 +75,11 @@ Expected answers, per language:
 - **T2:** 2 Hate posts in the last 7 days, out of 6 posts in total. The busiest day in the last month is 9 days ago, with 4 posts. The next busiest is today, with 3.
 - **T3:** with calibrated probabilities (section 4.4), every Hate post has P(Hate) ≥ 0.92, and every other post has P(Hate) ≤ 0.05. So "P(Hate) ≥ 70% in a date range" equals the number of Hate posts in that range. (Uncalibrated, the bounds were 0.99 and 0.01.)
 - **T7 (drift chart, last 30 days):** the oldest day in the window (27 days ago) has only a Normal post, so its average P(Hate) is about 0% (0.5% in Igbo, 2.5% in Yoruba). Today has one Hate post out of three, so its average is about 34%. The chart's "Hate Δ window" is about +33 points in Igbo and +32 in Yoruba, so the answer is "rose". The word clouds cover all posts, so the timestamps don't change them.
-- **T9:** the newest Hate post (Igbo `test_igbo_00350`, Yoruba `dev_yoruba_00581`) has P(Hate) ≥ 0.9: 0.991 in Igbo and 0.972 in Yoruba, so the alert reads "High-confidence hate detected (99%)" or "(97%)".
+- **T9 (removed 2026-12-05):** the alerts task was removed from the study (thesis plan C5); the seed still creates the alert, but no task uses it. Kept for the record: the newest Hate post (Igbo `test_igbo_00350`, Yoruba `dev_yoruba_00581`) has P(Hate) ≥ 0.9: 0.991 in Igbo and 0.972 in Yoruba, so the alert reads "High-confidence hate detected (99%)" or "(97%)".
   - Alerts are created only for posts from the last hour, and they belong to the organization, not to a language. The seed script runs the app's alert check right after inserting the posts. At that moment, only the **session language's** post is within the hour (25 minutes old). The other language's post is 70 minutes old: the same day, but too old for an alert.
   - The participant therefore sees exactly one "High-confidence hate detected" alert, in their own language. The alert is stored, so it is there whenever the session starts.
   - No other alert type fires. The drift alert needs at least 10 posts from the previous 7 days, and the seed puts 6 there (both languages together).
-  - **Caution about T8:** T8 comes before T9, and it logs its sentence and its file to the organization. If the model labels any of them Hate at ≥ 90%, that post creates a newer alert, and it becomes the "most recent" alert in T9. Pick the T8 content with that in mind, or read the T9 answer at task time.
+  - **Caution about T8 (no longer applies since 2026-12-05):** T8 comes before T9, and it logs its sentence and its file to the organization. If the model labels any of them Hate at ≥ 90%, that post creates a newer alert, and it becomes the "most recent" alert in T9. Pick the T8 content with that in mind, or read the T9 answer at task time.
 
 **When to seed:** on the session day, before the session, between 10:00 and 19:00 Halifax time. Each day's posts then share one calendar date in both UTC and local time. The alert is created at seeding, so seeding no longer has to happen within an hour of the session. No post leaves a tab for at least 17 hours; the 6-hour post is the first to leave 24h. As before, read the answer key from the dashboard at task time.
 
@@ -253,7 +255,7 @@ Modes:
 |---|---|
 | `--language igbo\|yoruba` | First run. Refuses if the organization already has posts. |
 | `--reset --language igbo\|yoruba` | Before each participant. Deletes the organization's posts, flags, relabels and alerts (including T8 uploads), then seeds again with fresh timestamps and the alert post in the session's language. Keeps every account and password, including the accounts you add from the dashboard. **Run it on the session day, before the session** (section 3). |
-| `--set-password` | Sets `user1@test.com`'s password, asked twice and hidden. Rejects `Password123@`. |
+| `--set-password` | Sets `user1@test.com`'s password, asked twice and hidden. (Removed with the old script on 2026-12-05.) |
 | `--check` | Classifies the 30 posts and compares them with this file. Writes nothing. |
 
 **On the VM.** The script is in the deployed checkout (since `fbf582f`, 2026-11-03). Run it as `hateguard` from `/opt/hateguard/app/backend_api_server`, for example:

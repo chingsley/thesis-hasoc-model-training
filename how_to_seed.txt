@@ -1,0 +1,5 @@
+LOCAL
+1. Run python scripts/seed.py from backend_api_server/, then restart your local backend.
+
+
+VM TEST

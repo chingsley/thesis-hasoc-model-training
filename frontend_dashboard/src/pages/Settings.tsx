@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ApiKeyManager } from '@/components/settings/ApiKeyManager';
 import { InviteUserManager } from '@/components/settings/InviteUserManager';
+import { MemberManager } from '@/components/settings/MemberManager';
 import { ModelSetManager } from '@/components/settings/ModelSetManager';
 import { OrganizationManager } from '@/components/settings/OrganizationManager';
 import { COLOR_THEMES } from '@/lib/theme/catalog';
@@ -52,6 +53,8 @@ export default function Settings() {
       {!USE_MOCK && isPlatformAdmin && <OrganizationManager />}
 
       {!USE_MOCK && isPlatformAdmin && <ModelSetManager />}
+
+      {!USE_MOCK && isPlatformAdmin && <MemberManager />}
 
       {!USE_MOCK && canInvite && <InviteUserManager />}
 

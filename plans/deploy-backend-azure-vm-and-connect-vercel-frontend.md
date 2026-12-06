@@ -50,7 +50,7 @@ The credit is small. A VM left running all the time uses it up in about 20 days.
 2. Add a payment method, upgrade to pay-as-you-go, or change spending limits. Only the researcher decides that. Azure for Students has no card attached, so nothing can be charged; when the credit is used up, Azure stops the resources.
 3. Create anything else that costs money: no GPU size, no second VM, no Azure database, App Service, Bastion or load balancer, no Premium SSD or bigger disk.
 4. Open any port other than 22, 80 and 443. The API listens on `127.0.0.1:8000` only. Caddy is the only public server.
-5. Run `scripts/seed_demo_data.py`. The repository is **public**, so the seed accounts' password is public too. It creates `user1@test.com` and `platform@test.com`, which are the built-in admin defaults. Participant seeding is a separate task (see "Out of scope").
+5. Run any seed other than `scripts/seed.py`, the only seed since 2026-12-05 (`plans/study-session-prep.md`). Its password and platform admin email come from `.env` only.
 6. Set `DATABASE_URL`, `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, `OPENAI_API_KEY`, `HF_TOKEN` or `HF_HOME`, or set `USE_OPEN_AI_MODERATION_API` to anything except `false`. The study database is the SQLite file on the VM, and OpenAI Moderation would send text to OpenAI (plan M1).
 7. Copy the researcher's Mac `backend_api_server/.env` to the VM. It contains settings that are wrong for the study, and secrets.
 8. Commit or push, on the VM or on the Mac. The researcher makes all commits.
@@ -503,10 +503,9 @@ DASHBOARD_DB_PATH=/opt/hateguard/data/dashboard.db
 
 CORS_ORIGINS=https://hateguard.vercel.app
 
-# Replace the built-in @test.com admin defaults.
-PLATFORM_ADMIN_EMAILS=$ADMIN_EMAIL
-API_KEY_ADMIN_EMAILS=$ADMIN_EMAIL
-INVITE_ADMIN_EMAILS=$ADMIN_EMAIL
+# The seed (scripts/seed.py, 2026-12-05). PLATFORM_ADMIN_EMAILS, API_KEY_ADMIN_EMAILS and SEED_PASSWORD are
+# copied from the researcher's local .env (plans/study-session-prep.md); never write their values here.
+HATEGUARD_ENV=test
 
 # Must stay false: Moderation mode sends text to OpenAI (plan M1).
 USE_OPEN_AI_MODERATION_API=false
@@ -858,6 +857,6 @@ If the requirements changed, rerun the second `pip install` line of B5 (inside t
 
 ## Out of scope (separate tasks, not part of this runbook)
 
-- **Pre-computing explanations and measuring latency** (plan M3/B5). **Required before the first session on this CPU-only VM.** Warm the cache for every study post, and for the sentence and file used in task T8. Then check the per-method latency against the dashboard's 25 s request limit. The cache is shared by all users, so one run covers every participant.
-- **Per-participant organizations and seeding** (plan M4/M7): one organization and account per participant, seeded within one hour before their session. This needs its own script; never `seed_demo_data.py`.
-- **An alert for task T9** (plan M5): classify a prepared batch within one hour before the session.
+- **Pre-computing explanations and measuring latency** (plan M3/B5). **Required before the first session on this CPU-only VM.** `scripts/seed.py` warms the cache for every study post and both T8 sentences (2026-12-05); the T8 file needs none. Then check the per-method latency against the dashboard's 25 s request limit. The cache is shared by all users, so one run covers every participant.
+- ~~**Per-participant organizations and seeding** (plan M4/M7).~~ Replaced by `scripts/seed.py` (2026-12-05): one study organization and one participant account (`user1@test.com`), rebuilt before each participant (`plans/study-session-prep.md`).
+- ~~**An alert for task T9** (plan M5): classify a prepared batch within one hour before the session.~~ Obsolete: the reset creates the alert (2026-11-30), and the alerts task was removed (2026-12-05).

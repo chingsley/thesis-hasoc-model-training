@@ -26,8 +26,9 @@ _API_KEY_PREFIX = "hgk_"
 
 SESSION_TTL_HOURS = int(os.getenv("SESSION_TTL_HOURS", "168"))
 
-_DEFAULT_API_KEY_ADMINS = "user1@test.com"
-_DEFAULT_PLATFORM_ADMINS = "platform@test.com"
+# No built-in admins: admin emails are set in .env only, never in the repository.
+_DEFAULT_API_KEY_ADMINS = ""
+_DEFAULT_PLATFORM_ADMINS = ""
 
 
 def api_key_admin_emails() -> set[str]:

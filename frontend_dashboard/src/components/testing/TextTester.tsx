@@ -19,12 +19,7 @@ import { validatePredictionText } from '@/lib/prediction-text-validation';
 import { LABEL_SERIES_COLOR } from '@/lib/label-series';
 import { cn } from '@/lib/utils';
 import type { ExplainTarget, Language } from '@/lib/types';
-
-/**
- * Timing shared by the split animation, so the composer and the result pane move together.
- * Kept as one literal so Tailwind sees every class.
- */
-const SPLIT_MOTION = 'duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+import { SPLIT_RESULT_PANE, splitGridClass, splitInputPaneClass } from './split-layout';
 
 const PROB_ROWS = [
   { key: 'normal' as const, label: 'Normal', fill: LABEL_SERIES_COLOR.Normal },
@@ -206,28 +201,9 @@ export function TextTester() {
 
   return (
     <div className="@container animate-in fade-in duration-300">
-      {/*
-        Two tracks from the start: the result track is 0fr until the first Analyze, then both
-        become 1fr, and the browser animates grid-template-columns between them. Below @2xl the
-        panes stack instead.
-      */}
-      <div
-        className={cn(
-          'grid grid-cols-1 items-start gap-y-5 [--split-gap:1.5rem]',
-          'transition-[grid-template-columns,column-gap]',
-          SPLIT_MOTION,
-          split
-            ? '@2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @2xl:gap-x-(--split-gap)'
-            : '@2xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] @2xl:gap-x-0',
-        )}
-      >
-        <div
-          className={cn(
-            'mx-auto w-full min-w-0 space-y-5 transition-[max-width]',
-            SPLIT_MOTION,
-            split ? 'max-w-full' : 'max-w-3xl',
-          )}
-        >
+      {/* The result track opens on the first Analyze (split-layout.ts, shared with Batch Scanner). */}
+      <div className={splitGridClass(split)}>
+        <div className={splitInputPaneClass(split)}>
           <div className="overflow-hidden rounded-[4px] border border-[var(--hg-border)]">
             <div className="border-b border-[var(--hg-border)] bg-[var(--hg-canvas)]/50 px-4 py-2.5">
               <div className="flex items-center justify-between gap-3">
@@ -343,11 +319,7 @@ export function TextTester() {
 
         {split ? (
           <div className="min-w-0">
-            {/*
-              Pinned to the final half width (100cqw is this tester's width), so the content does
-              not reflow while its track grows; it slides in from the right instead.
-            */}
-            <div className="w-full animate-in fade-in duration-500 @2xl:w-[calc((100cqw_-_var(--split-gap))_/_2)]">
+            <div className={SPLIT_RESULT_PANE}>
               {mutation.isPending ? (
                 <div
                   role="status"

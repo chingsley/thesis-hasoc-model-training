@@ -35,7 +35,7 @@ The study is REB-approved. The server is shared with other researchers. Follow e
 5. Kill, renice or signal any process you did not start in this runbook, including the researcher's own training jobs. Do not use a GPU other than the one chosen in A6.
 6. Bind the API to `0.0.0.0` or any non-loopback address. Do not open firewall ports or start any tunnel or relay: `cloudflared`, `ngrok`, `localtunnel`, `tailscale funnel`, `ssh -R`, or similar. A tunnel would open a shared university server to the internet without the admin's approval. Public HTTPS comes only from the server admin (Part B).
 7. Run port scans or connect to other users' services.
-8. Run `scripts/seed_demo_data.py`. The repository is **public**, so the seed accounts' password is public too. It creates `user1@test.com` and `platform@test.com`, which are the built-in admin defaults. Participant seeding is a separate task (see "Out of scope").
+8. Run any seed other than `scripts/seed.py` (the only seed since 2026-12-05; `seed_demo_data.py` was deleted). Its password and admin emails come from `.env` only. (Old text: the demo seed created built-in admin defaults. Participant seeding is a separate task (see "Out of scope").
 9. Set `DATABASE_URL`, `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, `OPENAI_API_KEY` or `HF_HOME`, or set `USE_OPEN_AI_MODERATION_API` to anything except `false`. Study data must stay in SQLite on this server, and OpenAI Moderation would send text to OpenAI.
 10. Copy the researcher's Mac `backend_api_server/.env` to the server. It contains settings that are wrong for the study.
 11. Commit or push from the server. The deployment is a detached checkout.

@@ -227,13 +227,24 @@ curl -s -X POST http://localhost:8080/auth/invites \
 curl -s -X DELETE http://localhost:8080/auth/invites/3 -H "Authorization: Bearer $TOKEN"
 ```
 
-Optional `organization_id` on `POST /auth/invites` (platform admins only).
+Optional `organization_id` on `POST /auth/invites` (platform admins only). An invite can be revoked only while it is pending; once the person has signed in, the account exists and is removed with `DELETE /auth/members/{id}`. A new invite for the email of a removed account reactivates that account in the invite's organization.
+
+---
+
+### `GET /auth/members` · `DELETE /auth/members/{id}`
+
+Platform administrators only. `GET` lists the active accounts of the active organization (`id`, `email`, `name`, `created_at`, `is_platform_admin`, `is_you`, `removable`). `DELETE` removes one: the account is deactivated, its sessions are deleted and its API keys revoked, so it can no longer sign in or call the API; its posts, flags and relabels stay. You cannot remove yourself (409) or another platform admin (409; they are set in `.env`); an account outside the active organization, or already removed, gives 404.
+
+```bash
+curl -s http://localhost:8080/auth/members -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE http://localhost:8080/auth/members/7 -H "Authorization: Bearer $TOKEN"
+```
 
 ---
 
 ### `GET /auth/organizations` · `POST /auth/organizations` · `POST /auth/session/organization`
 
-Platform administrators (`PLATFORM_ADMIN_EMAILS`, default `platform@test.com`) list/create
+Platform administrators (`PLATFORM_ADMIN_EMAILS` in `.env`; no default) list/create
 organizations and set which org the dashboard session is scoped to (`UserInfo.organization_id`
 updates; data, invites, and API keys use the active org).
 

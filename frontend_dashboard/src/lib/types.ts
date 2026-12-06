@@ -219,6 +219,17 @@ export interface InviteInfo {
   created_at: string
 }
 
+export interface MemberInfo {
+  id: number
+  email: string
+  name: string
+  created_at: string
+  is_platform_admin: boolean
+  is_you: boolean
+  /** False for yourself and for platform admins, who are set in the backend .env. */
+  removable: boolean
+}
+
 export interface InviteCreatedResponse {
   invite: InviteInfo
   temporary_password: string

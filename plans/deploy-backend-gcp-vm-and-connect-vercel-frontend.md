@@ -46,7 +46,7 @@ The VM has **no GPU**: free-trial accounts cannot add one. Classifying posts is 
 2. Upgrade the free trial to a paid account ("Activate full account" or "Upgrade"). Only the researcher decides that. While the account is a free trial, Google does not charge the card.
 3. Create anything else that costs money: no GPU, no second VM, no load balancer, no Cloud SQL or Cloud Run, no bigger disk.
 4. Open any port other than 22, 80 and 443. The API listens on `127.0.0.1:8000` only. Caddy is the only public server.
-5. Run `scripts/seed_demo_data.py`. The repository is **public**, so the seed accounts' password is public too. It creates `user1@test.com` and `platform@test.com`, which are the built-in admin defaults. Participant seeding is a separate task (see "Out of scope").
+5. Run any seed other than `scripts/seed.py` (the only seed since 2026-12-05; `seed_demo_data.py` was deleted). Its password and admin emails come from `.env` only. (Old text: the demo seed created built-in admin defaults. Participant seeding is a separate task (see "Out of scope").
 6. Set `DATABASE_URL`, `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, `OPENAI_API_KEY`, `HF_TOKEN` or `HF_HOME`, or set `USE_OPEN_AI_MODERATION_API` to anything except `false`. The study database is the SQLite file on the VM, and OpenAI Moderation would send text to OpenAI (plan M1).
 7. Copy the researcher's Mac `backend_api_server/.env` to the VM. It contains settings that are wrong for the study, and secrets.
 8. Commit or push, on the VM or on the Mac. The researcher makes all commits.

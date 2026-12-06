@@ -157,17 +157,22 @@ python scripts/invite_user.py --email reviewer@partner.com --org "Partner Org"
 `API_KEY_ADMIN_EMAILS`) can invite by email into **their** organization; the API returns a one-time
 temporary password to copy and share.
 
-**Platform admins** (`PLATFORM_ADMIN_EMAILS`, default `platform@test.com` from seed) can create
-organizations, switch the active org from the header, and invite users to any org. Demo login:
-`platform@test.com` / `Password123@` (after seed).
+**Platform admins** (`PLATFORM_ADMIN_EMAILS` in `.env`; there is no default) see every organization, can create
+organizations, switch the active org from the header, invite users to any org, and remove members (Settings → Members). The seed creates the account
+named there, with the password in `SEED_PASSWORD`.
 
 Invited users must change their password before using the dashboard (`POST /auth/change-password`).
 
-Demo seed (prints API keys once per new user):
+Seed (the one seed for every environment; `HATEGUARD_ENV=local` or `test` in `.env`):
 
 ```bash
-python scripts/seed_demo_data.py --reset-db
+python scripts/seed.py          # rebuild accounts, organizations and posts
+python scripts/seed.py --check  # classify the seed posts only; writes nothing
 ```
+
+It deletes all organizations, users and posts, then creates org 1 "HateGuard Study Forum" (`user1@test.com`,
+12 study posts) and org 2 "Lagos Community Media" (playground, 20 posts; the platform admin from
+`PLATFORM_ADMIN_EMAILS`). Every password is `SEED_PASSWORD` from `.env`. The header of `scripts/seed.py` has the details.
 
 Every `/predict` call is logged with **organization_id** (and user_id for audit). Dashboard and API analytics
 (`/stats/overview`, `/predictions*`, `/analytics/*`, `/alerts`) show data for the **caller's organization** —

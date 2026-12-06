@@ -55,6 +55,7 @@ from .schemas import (
     InviteCreateRequest,
     InviteCreatedResponse,
     InviteInfo,
+    MemberInfo,
     OrganizationCreateRequest,
     OrganizationInfo,
     SessionOrganizationRequest,
@@ -195,7 +196,8 @@ def _org_id(user: dict) -> int:
 def login(payload: LoginRequest) -> LoginResponse:
     email = payload.email.strip().lower()
     user = db.get_user_by_email(email)
-    if user is None:
+    # A removed (inactive) account can come back only through a new invite.
+    if user is None or not user["is_active"]:
         invite = db.get_active_invite(email)
         if invite is None or not verify_password(payload.password, invite["password_hash"]):
             raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -203,7 +205,7 @@ def login(payload: LoginRequest) -> LoginResponse:
         if user_id is None:
             raise HTTPException(status_code=401, detail="Invalid email or password")
         user = db.get_user_by_id(user_id)
-    elif not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
+    elif not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     token = create_session_token(user["id"])
     if is_platform_admin(user):
@@ -304,7 +306,8 @@ def create_invite(
     email = _normalize_invite_email(payload.email)
     if email == user.get("email", "").strip().lower():
         raise HTTPException(status_code=422, detail="You cannot invite your own email address")
-    if db.get_user_by_email(email) is not None:
+    existing = db.get_user_by_email(email)
+    if existing is not None and existing["is_active"]:
         raise HTTPException(status_code=409, detail="A user with this email already exists")
     if db.get_active_invite(email) is not None:
         raise HTTPException(status_code=409, detail="An active invite already exists for this email")
@@ -332,6 +335,52 @@ def revoke_invite_endpoint(
             status_code=404, detail=f"Unknown or already revoked invite_id={invite_id}"
         )
     logger.info("user_invite revoked by_user_id=%s invite_id=%s", user["id"], invite_id)
+    return {"status": "ok"}
+
+
+def _member_info(row: dict, caller: dict) -> MemberInfo:
+    admin = is_platform_admin(row)
+    you = int(row["id"]) == int(caller["id"])
+    return MemberInfo(
+        id=int(row["id"]),
+        email=row["email"],
+        name=(row.get("full_name") or "").strip(),
+        created_at=row["created_at"],
+        is_platform_admin=admin,
+        is_you=you,
+        removable=not (admin or you),
+    )
+
+
+@app.get("/auth/members", response_model=list[MemberInfo])
+def list_members(user: dict = Depends(get_session_user_active)) -> list[MemberInfo]:
+    """Active accounts of the active organization (platform admins only)."""
+    _require_platform_admin(user, "manage organization members")
+    return [_member_info(row, user) for row in db.list_organization_members(_org_id(user))]
+
+
+@app.delete("/auth/members/{member_id}")
+def remove_member(member_id: int, user: dict = Depends(get_session_user_active)) -> dict:
+    """Remove an account from the active organization (platform admins only)."""
+    _require_platform_admin(user, "remove users from organizations")
+    org_id = _org_id(user)
+    if member_id == int(user["id"]):
+        raise HTTPException(status_code=409, detail="You cannot remove your own account")
+    target = db.get_user_by_id(member_id)
+    if target is None or not target["is_active"] or int(target["organization_id"]) != org_id:
+        raise HTTPException(
+            status_code=404, detail=f"No active member with id {member_id} in this organization"
+        )
+    if is_platform_admin(target):
+        raise HTTPException(
+            status_code=409,
+            detail="Platform administrators are set in .env and cannot be removed here",
+        )
+    if not db.remove_user_from_organization(member_id, org_id):
+        raise HTTPException(
+            status_code=404, detail=f"No active member with id {member_id} in this organization"
+        )
+    logger.info("member removed by_user_id=%s org_id=%s user_id=%s", user["id"], org_id, member_id)
     return {"status": "ok"}
 
 

@@ -15,6 +15,7 @@ import type {
   ApiKeyCreatedResponse,
   InviteCreatedResponse,
   InviteInfo,
+  MemberInfo,
   ModelSetName,
   ModelSetStatus,
   OrganizationInfo,
@@ -277,6 +278,16 @@ export async function createUserInvite(
 
 export async function revokeUserInvite(inviteId: number): Promise<void> {
   await apiFetch<{ status: string }>(`/auth/invites/${inviteId}`, { method: 'DELETE' });
+}
+
+/** Active members of the active organization (platform admins only). */
+export async function fetchOrganizationMembers(): Promise<MemberInfo[]> {
+  return apiFetch<MemberInfo[]>('/auth/members');
+}
+
+/** Remove a member from the active organization: signs them out and stops them signing in. */
+export async function removeOrganizationMember(memberId: number): Promise<void> {
+  await apiFetch<{ status: string }>(`/auth/members/${memberId}`, { method: 'DELETE' });
 }
 
 export async function fetchOrganizations(): Promise<OrganizationInfo[]> {

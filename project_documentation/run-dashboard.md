@@ -79,17 +79,17 @@ Models must be on Hugging Face: [upload-model-to-huggingface.md](./upload-model-
 | Email | `admin@hateguard.local` |
 | Password | `hateguard123` |
 
-Seed the demo account (and sample dashboard data) **once** before first login:
+Seed the accounts and data **once** before first login (`HATEGUARD_ENV=local` in `.env`):
 
 ```bash
 cd "$REPO/backend_api_server"
 source ../kc_train_venv/bin/activate
-python scripts/seed_demo_data.py
+python scripts/seed.py
 ```
 
-The script prints an API key for `admin@hateguard.local` **once** — store it for
-`curl` / Postman (`X-API-Key: hgk_...`). Re-run with `--reset` only if you want
-to wipe and rebuild demo data.
+It rebuilds everything: org 1 "HateGuard Study Forum" (`user1@test.com`) and org 2 "Lagos Community
+Media" (the platform admin named in `PLATFORM_ADMIN_EMAILS`). Every account's password is `SEED_PASSWORD`
+from `.env`. Create API keys in Settings as the platform admin.
 
 A second demo user exists after seeding (`demo@partner.local` / `partner123`) to
 test per-user isolation — use the admin account for normal dashboard work.
@@ -154,10 +154,10 @@ Wait for: `Local: http://localhost:5173/`
 
 Open **http://localhost:5173** — you will be redirected to the login page. Sign in with:
 
-- **Email:** `admin@hateguard.local`
-- **Password:** `hateguard123`
+- **Email:** the platform admin in `PLATFORM_ADMIN_EMAILS` (all organizations) or `user1@test.com` (the study organization)
+- **Password:** `SEED_PASSWORD` from `backend_api_server/.env`
 
-(run `python scripts/seed_demo_data.py` first if you have not seeded the database).
+(run `python scripts/seed.py` first if you have not seeded the database).
 Everything you see (Overview stats, volume, drift, alerts) is scoped to your
 account; calls from the Testing page count toward your own stats.
 
@@ -216,7 +216,7 @@ Response includes `model_id` and `used_fallback` (should be `false` when per-lan
 | Classification failed in Testing | Backend not running on 8080 |
 | Slow backend startup | Normal — three models loading from HF |
 | Mock data everywhere | Set `VITE_USE_MOCK=false` in `frontend_dashboard/.env` |
-| Dashboard stuck on login / 401s | Run `python scripts/seed_demo_data.py` from `backend_api_server/`, then sign in with `admin@hateguard.local` / `hateguard123` |
+| Dashboard stuck on login / 401s | Run `python scripts/seed.py` from `backend_api_server/`, then sign in as the platform admin (`PLATFORM_ADMIN_EMAILS`, password `SEED_PASSWORD`) |
 | API returns `401 Missing credentials` | Send `X-API-Key: hgk_...` (curl/code) or sign in (dashboard); keys are revocable, check `revoked_at` via `GET /auth/keys` |
 
 ## Related

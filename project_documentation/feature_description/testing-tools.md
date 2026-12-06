@@ -48,6 +48,8 @@ Header: `Authorization: Bearer <token>`
 
 **Model note:** Labels on nonsense input (e.g. a lone digit) are **out of distribution** and not meaningful for accuracy evaluation; validation blocks new junk rows. Existing bad rows in Review & Report are historical test data.
 
+**Layout (2026-12-04):** the same split layout and animation as Single Text (`split-layout.ts`, shared by both tabs). The tab opens with the upload card centred; the first accepted file splits it into the upload card (left, for another file) and the results (right). A new file replaces the shown results; a rejected file leaves the result pane empty and lists the reasons under the upload card.
+
 **Frontend processing:** Builds local `BatchResult[]` with ids like `batch_0`, `batch_1`. Summary badges show per-label **counts**; each row shows the label badge, text preview, and N/A/H **percentages**. **Download Results** exports CSV client-side (no extra API call). Invalidates `overview-stats` and `volume` on success.
 
 **Data note:** Batch rows also feed Analysis, Explainability, and Overview stats — same prediction log as single tester.

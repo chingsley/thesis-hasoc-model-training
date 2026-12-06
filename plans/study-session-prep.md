@@ -1,8 +1,8 @@
 # Study session prep
 
-Checklist for usability-study session days on the Azure deployment. Claude can run every command here except the password step.
+Checklist for usability-study session days on the Azure deployment (the **test** environment). Claude can run every command here except "Once", step 1, which copies the password: run that one yourself.
 
-- Posts, timestamps and the reasoning behind the answer key: [usability-seed-content.md](usability-seed-content.md)
+- The seed: `backend_api_server/scripts/seed.py`, the only seed, for both the local and the test environment. Its header lists the posts, their ages and the accounts. Every seeded post, the T8 sentences and the T8 files are written mostly in Igbo or Yoruba (author, 2026-12-06).
 - VM setup and operations: [deploy-backend-azure-vm-and-connect-vercel-frontend.md](deploy-backend-azure-vm-and-connect-vercel-frontend.md)
 
 ## Fixed values
@@ -11,7 +11,8 @@ Checklist for usability-study session days on the Azure deployment. Claude can r
 |---|---|
 | Dashboard | https://hateguard.vercel.app |
 | API | https://hateguard-d7bcc6.mexicocentral.cloudapp.azure.com |
-| Study organization | HateGuard Study Forum |
+| Organizations | 1 HateGuard Study Forum (study); 2 Lagos Community Media (playground, platform admin only) |
+| Accounts | `user1@test.com`: every participant (org 1 only). The platform admin: the email in `PLATFORM_ADMIN_EMAILS` (all organizations). Password for both: `SEED_PASSWORD`. Both values are in `.env` only, never in the repository. |
 | Model set | Original. Never switch to Merged during the study: the seed posts were checked against Original only. |
 | VM start command | `backend_api_server/azure-deployment/start_vm.txt` (gitignored) |
 | VM auto-deallocation | Every night at 05:00 UTC: 01:00 Halifax in winter, 02:00 in summer |
@@ -23,17 +24,18 @@ Shell helper on the Mac. Paste it once per terminal; the commands below use it.
 vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d7bcc6.mexicocentral.cloudapp.azure.com "$@"; }
 ```
 
-## Once, before the first session
+## Once, after the final redeploy
 
-1. **Create the participant accounts.** Sign in as platform admin, then go to Settings → Team invites. Set Organization to HateGuard Study Forum, enter the email and send the invite. Copy the temporary password; it is shown only once.
-2. **Set each account's password.** In a private window, sign in once with each new account and change its password to the one the participant will use. The dashboard forces this change at first sign-in, so doing it in advance keeps T1 a plain sign-in. Don't use `Password123@`.
-3. **Choose the T8 sentence and file.** Avoid content the model labels Hate with P ≥ 0.9: it creates a newer alert, which changes the T9 answer. Send the content to Claude to pre-compute its explanations; this is not done yet. Since the plain-language views were added (branch `ft-lay-usability`), Classify Posts requests all four explanation methods for the T8 sentence, not SHAP only, so pre-compute all four.
-4. **`user1@test.com`** is not used. Its password is random, so it cannot sign in. To use it anyway, run the password command below in your own terminal; it asks for the password twice and rejects `Password123@`.
+1. **Point the VM's `.env` at the test environment (run this yourself, from `thesis_hasoc/`).** It removes the old admin lines, then copies `PLATFORM_ADMIN_EMAILS`, `API_KEY_ADMIN_EMAILS` and `SEED_PASSWORD` from your local `.env` to the VM's, without showing them, and adds `HATEGUARD_ENV=test`:
 
    ```bash
-   ssh -t -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d7bcc6.mexicocentral.cloudapp.azure.com \
-     "cd / && sudo -u hateguard -H bash -c 'cd /opt/hateguard/app/backend_api_server && /opt/hateguard/venv/bin/python scripts/seed_study_org.py --set-password'"
+   vm "cd / && sudo -u hateguard sed -i -e '/^HATEGUARD_ENV=/d' -e '/^PLATFORM_ADMIN_EMAILS=/d' -e '/^API_KEY_ADMIN_EMAILS=/d' -e '/^INVITE_ADMIN_EMAILS=/d' -e '/^SEED_PASSWORD=/d' /opt/hateguard/app/backend_api_server/.env"
+   { echo HATEGUARD_ENV=test; grep -E '^(PLATFORM_ADMIN_EMAILS|API_KEY_ADMIN_EMAILS|SEED_PASSWORD)=' backend_api_server/.env; } | vm "cd / && sudo -u hateguard tee -a /opt/hateguard/app/backend_api_server/.env > /dev/null"
+   vm "sudo systemctl restart hateguard-api"
    ```
+
+2. **Back up the database and run the seed** (session-day steps 3a and 3b). The first run on the VM computes 56 explanations, which takes about 10–20 minutes; later runs reuse them.
+3. **Check the answers once:** sign in as `user1@test.com` (only HateGuard Study Forum is visible) and as the platform admin (both organizations). On Classify Posts, run both T8 sentences and both T8 files: Igbo Hate 99%, Yoruba Hate 98%, 2 Hate per file.
 
 ## Session day
 
@@ -44,11 +46,11 @@ vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d
    curl -s https://hateguard-d7bcc6.mexicocentral.cloudapp.azure.com/health
    ```
 
-   The response must show `"status":"ok"`, `"model_set":"original"` and `"use_openai_moderation":false`. Since the calibration change (2026-12-01, not deployed yet), it must also show `"temperatures"` of about `1.64` for `igbo` and `2.27` for `yoruba`. A value of `1.0` means the probabilities are uncalibrated, and the answer keys below no longer hold.
+   The response must show `"status":"ok"`, `"model_set":"original"`, `"use_openai_moderation":false` and `"temperatures"` of about `1.64` for `igbo` and `2.27` for `yoruba`.
 
 3. **Before each participant**, run steps a and b, between 10:00 and 19:00 Halifax time on the session day.
 
-   a. **Back up the database.** The reset deletes the previous participant's flags, relabels, T8 uploads and alerts, so back up first.
+   a. **Back up the database.** The seed deletes the previous participant's flags, relabels and T8 uploads, so back up first.
 
    ```bash
    NAME=backup-$(date -u +%Y%m%d-%H%M).db
@@ -59,41 +61,45 @@ vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d
 
    The last command must print `('ok',)`.
 
-   b. **Reset the study organization.** Use `--language igbo` or `--language yoruba`, the participant's session language.
+   b. **Run the seed.** The same command for every participant, in either language:
 
    ```bash
-   vm "cd / && sudo -u hateguard -H bash -c 'cd /opt/hateguard/app/backend_api_server && /opt/hateguard/venv/bin/python scripts/seed_study_org.py --reset --language igbo'"
+   vm "cd / && sudo -u hateguard -H bash -c 'cd /opt/hateguard/app/backend_api_server && /opt/hateguard/venv/bin/python scripts/seed.py'"
    ```
 
-   The reset takes about 1 minute. Its output must include:
-   - `igbo: revision 21390bab, temperature 1.6416` and `yoruba: revision bd3f382f, temperature 2.2699` (the script stops if either model is uncalibrated)
-   - `All 30 posts match the plan's labels and P(Hate) bounds.`
-   - `Inserted 30 posts; igbo is the session language`
-   - exactly one `alert: hate_threshold ...` line
-   - `All explanations are cached.`
+   It takes about 1 minute once the explanations are cached. Its output must include:
+   - `Environment: test; database: SQLite /opt/hateguard/data/dashboard.db`
+   - `igbo: revision 21390bab, temperature 1.6416` and `yoruba: revision bd3f382f, temperature 2.2699`
+   - `All 12 study posts match their labels and P(Hate) bounds.`
+   - `org 1: HateGuard Study Forum, user1@test.com, 12 posts`
+   - `org 2: Lagos Community Media, the platform admin, 20 posts`
+   - `All explanations are cached. Seed complete.`
 
-   The reset keeps every account and password. Posts stay in their range tabs for at least 17 hours.
+   The seed also rebuilds the accounts, so everyone, including you, signs in again afterwards.
 
 4. **Give each participant a fresh private browser window.** A normal window remembers the last range tab and the Custom dates (localStorage key `hateguard-volume-selection`).
 
-## Answer key (per session language, right after the reset)
+## Answer key (per language, right after the seed)
 
 Read the final answer from the dashboard at task time.
 
-| Range tab | Normal | Abuse | Hate |
-|---|---|---|---|
-| 24h | 1 | 1 | 1 |
-| 7d | 2 | 2 | 2 |
-| 1m | 4 | 4 | 3 |
-| 3m | 4 | 5 | 4 |
-| All | 5 | 5 | 5 |
-| Custom (opens on the last 7 days) | 2 | 2 | 2 |
+| Range tab | Normal | Abuse | Hate | Total |
+|---|---|---|---|---|
+| 24h | 0 | 0 | 1 | 1 |
+| 7d | 1 | 0 | 1 | 2 |
+| 1m | 2 | 1 | 2 | 5 |
+| 3m | 2 | 2 | 2 | 6 |
+| All | 2 | 2 | 2 | 6 |
+| Custom (opens on the last 7 days) | 1 | 0 | 1 | 2 |
 
-- **T2:** 2 Hate posts in the last 7 days, out of 6 posts in total. The busiest day in the last month is 9 days ago, with 4 posts; the next is today, with 3.
-- **T3:** with calibrated probabilities (2026-12-01), every Hate post has P(Hate) ≥ 0.92 and every other post has P(Hate) ≤ 0.05. The number of posts with P(Hate) ≥ 70% in a range therefore equals the number of Hate posts in it.
-- **T4:** the calibrated probabilities of every seeded post are in `usability-seed-content.md`, section 4.4.
-- **T7:** rose. The "Hate Δ window" is about +33 points in Igbo and +32 in Yoruba.
-- **T9:** one "High-confidence hate detected" alert: 99% in Igbo, 97% in Yoruba (100% before the calibration change). In Igbo it is `test_igbo_00350` ("@username ndi ofe mmanu can never be trusted.."). In Yoruba it is `dev_yoruba_00581` ("Oloriburuku Omo IPOB. Go back to your land."). If a T8 input was labelled Hate with P ≥ 0.9, a newer alert comes first.
+- **T2:** (a) 1 Hate post in the last 7 days, out of 2 posts. (b) The busiest day in the last month is 9 days ago, with 2 posts; every other day has 1.
+- **T3:** every Hate post has P(Hate) ≥ 0.92 and every other post ≤ 0.05, so the count is the number of Hate posts in the range. The Hate posts are 3 hours and 9 days old. With the protocol's range (14 to 2 days before the session) the answer is 1.
+- **Post IDs:** the seed restarts the ids, so the study posts are always `pred_1`–`pred_12`. [POST-A] (T4) is Igbo `pred_7`, Yoruba `pred_8`; [POST-B] (T5 and T6) is Igbo `pred_11`, Yoruba `pred_12`.
+- **T4:** Igbo `pred_7` shows Hate 1.2%, Yoruba `pred_8` 3.2%. P(Hate) of each study post: Igbo `dev_igbo_00479` 0.992, `test_igbo_00601` 0.992 (Hate); `test_igbo_00334` 0.005, `test_igbo_00308` 0.008 (Normal); `test_igbo_00540` 0.012, `test_igbo_00221` 0.016 (Abuse). Yoruba `train_yoruba_01918` 0.979, `test_yoruba_00042` 0.923 (Hate); `test_yoruba_00061` 0.028, `test_yoruba_00325` 0.033 (Normal); `test_yoruba_00427` 0.032, `test_yoruba_00409` 0.032 (Abuse).
+- **T6:** every Abuse and Hate study post shows at least one cultural context note.
+- **T7:** (c) rose, by about 98 points in Igbo and 95 in Yoruba: the drift view compares today (the 3-hour Hate post) with the oldest day in the window (the 27-day Normal post). Calculated from the seed's probabilities on 2026-12-06, after the posts were replaced; confirm on screen after the next local seed.
+- **T8:** Igbo Hate 99%, Yoruba Hate 98% (both "Very sure"); 2 Hate posts in each T8 file.
+- **Alerts:** none at the start of a session (no Hate post is newer than an hour). T8 creates new ones; no task uses them.
 
 ## After the last session of the day
 
@@ -102,8 +108,7 @@ Read the final answer from the dashboard at task time.
 
 ## Rules
 
-- Never run `seed_demo_data.py` on the VM.
-- Never use `Password123@` or the shared test login.
+- `scripts/seed.py` is the only seed. It deletes all accounts, organizations and posts, so back up first.
 - Survey, questionnaire and interview answers stay in Canada. Never put them on the VM, on Vercel or in any non-Canadian service.
 - OpenAI Moderation stays off. `/health` must show `"use_openai_moderation":false`.
 
@@ -112,6 +117,7 @@ Read the final answer from the dashboard at task time.
 | Symptom | Action |
 |---|---|
 | `/health` doesn't answer 3 minutes after the start | `vm "sudo systemctl restart hateguard-api"`, wait 1 minute, check again. For logs: `vm "sudo journalctl -u hateguard-api -n 50 --no-pager"` |
-| Reset prints `would be ... admin` | The VM's `.env` admin email lists changed. Restore them before resetting. |
-| Reset prints `no longer match the plan` | Nothing was written. Check that Settings → Model set shows Original. |
-| A seed post's explanation takes over 25 s | Run the reset again. It recomputes any missing explanations; all 120 take about 20 minutes. |
+| Seed prints `set HATEGUARD_ENV` | The VM's `.env` lacks `HATEGUARD_ENV=test`: run "Once", step 1. |
+| Seed prints `would be ... admin`, `PLATFORM_ADMIN_EMAILS` or `SEED_PASSWORD` | The VM's `.env` lines are missing or changed: run "Once", step 1. |
+| Seed prints `no longer match the seed` | Nothing was written. Check the model revisions and calibration on `/health`. |
+| A study post's explanation takes over 25 s | Run the seed again. It recomputes any missing explanation. |

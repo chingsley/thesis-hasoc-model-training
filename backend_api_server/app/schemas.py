@@ -262,6 +262,16 @@ class InviteInfo(BaseModel):
     created_at: str
 
 
+class MemberInfo(BaseModel):
+    id: int
+    email: str
+    name: str
+    created_at: str
+    is_platform_admin: bool
+    is_you: bool
+    removable: bool  # False for the caller and for platform admins (set in .env)
+
+
 class InviteCreatedResponse(BaseModel):
     invite: InviteInfo
     temporary_password: str  # plaintext, returned exactly once at creation

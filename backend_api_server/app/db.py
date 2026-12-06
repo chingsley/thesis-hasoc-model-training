@@ -292,7 +292,7 @@ def is_platform_shell_organization(organization_id: int) -> bool:
 
 
 def _platform_admin_emails() -> set[str]:
-    raw = os.getenv("PLATFORM_ADMIN_EMAILS", "platform@test.com").strip()
+    raw = os.getenv("PLATFORM_ADMIN_EMAILS", "").strip()
     return {part.strip().lower() for part in raw.split(",") if part.strip()}
 
 
@@ -403,6 +403,13 @@ def create_user(
 def create_invite(email: str, organization_id: int, password_hash: str) -> int:
     conn = get_conn()
     with _lock, conn:
+        # invites.email is unique: clear this email's used or revoked invites first, so a
+        # revoked invitee or a removed member can be invited again.
+        conn.execute(
+            "DELETE FROM invites WHERE email = ?"
+            " AND (consumed_at IS NOT NULL OR revoked_at IS NOT NULL)",
+            (email.strip().lower(),),
+        )
         cursor = conn.execute(
             "INSERT INTO invites (email, organization_id, password_hash, created_at)"
             " VALUES (?, ?, ?, ?) RETURNING id",
@@ -456,15 +463,30 @@ def revoke_invite(invite_id: int, organization_id: int) -> bool:
 
 
 def accept_invite_and_create_user(email: str) -> int | None:
-    """Create a user from an active invite (password must already be verified)."""
+    """Create a user from an active invite (password must already be verified).
+
+    A removed account (is_active = 0) that is invited again is reactivated instead, in the
+    invite's organization, so its earlier posts and relabels keep their author.
+    """
     invite = get_active_invite(email)
     if invite is None:
         return None
-    if get_user_by_email(email) is not None:
-        consume_invite(int(invite["id"]))
-        return None
     org = get_organization(int(invite["organization_id"]))
     org_name = org["name"] if org else ""
+    existing = get_user_by_email(email)
+    if existing is not None:
+        consume_invite(int(invite["id"]))
+        if existing["is_active"]:
+            return None
+        conn = get_conn()
+        with _lock, conn:
+            conn.execute(
+                "UPDATE users SET is_active = 1, organization_id = ?, org_name = ?,"
+                " password_hash = ?, must_change_password = 1 WHERE id = ?",
+                (int(invite["organization_id"]), org_name, invite["password_hash"],
+                 int(existing["id"])),
+            )
+        return int(existing["id"])
     user_id = create_user(
         email,
         invite["password_hash"],
@@ -475,6 +497,42 @@ def accept_invite_and_create_user(email: str) -> int | None:
     )
     consume_invite(int(invite["id"]))
     return user_id
+
+
+def list_organization_members(organization_id: int) -> list[dict[str, Any]]:
+    """The organization's active accounts, oldest first."""
+    conn = get_conn()
+    with _lock:
+        rows = conn.execute(
+            "SELECT id, email, full_name, created_at FROM users"
+            " WHERE organization_id = ? AND is_active = 1 ORDER BY created_at, id",
+            (organization_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def remove_user_from_organization(user_id: int, organization_id: int) -> bool:
+    """Remove an account from its organization: it can no longer sign in or use its API keys.
+
+    The account is deactivated, its sessions are deleted and its API keys revoked. The row is
+    kept, so the posts, flags and relabels it made keep their author; inviting the same email
+    again reactivates it (accept_invite_and_create_user).
+    """
+    conn = get_conn()
+    with _lock, conn:
+        cursor = conn.execute(
+            "UPDATE users SET is_active = 0"
+            " WHERE id = ? AND organization_id = ? AND is_active = 1",
+            (user_id, organization_id),
+        )
+        if cursor.rowcount == 0:
+            return False
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        conn.execute(
+            "UPDATE api_keys SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+            (utc_now(), user_id),
+        )
+    return True
 
 
 def update_user_password(user_id: int, password_hash: str, *, clear_must_change: bool = True) -> None:

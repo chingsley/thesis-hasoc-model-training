@@ -17,7 +17,7 @@ const TABS = [
     value: 'batch',
     label: 'Batch Scanner',
     title: 'Batch Text Scanner',
-    description: 'Upload or paste many texts to classify in one run.',
+    description: 'Upload a file of many texts to classify in one run.',
   },
 ] as const
 
