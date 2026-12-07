@@ -36,8 +36,12 @@ function toCsvRow(p: Post): string {
 export type { TriageBucket } from '@/lib/types';
 export type TriageLabelFilter = 'all' | 'Normal' | 'Hate' | 'Abuse';
 
-const SEGMENT_GROUP_CLASS =
+/** Shared with other card-header filters (e.g. Cultural Context note status). */
+export const SEGMENT_GROUP_CLASS =
   'inline-flex w-fit shrink-0 rounded-[4px] border border-[var(--hg-border)] bg-[var(--hg-canvas)] p-0.5';
+
+export const SEGMENT_BUTTON_CLASS =
+  'inline-flex items-center rounded-[4px] px-2.5 py-1.5 text-xs font-medium transition-colors';
 
 const BUCKET_TABS: { value: TriageBucket; label: string; }[] = [
   { value: 'pending', label: 'All' },
@@ -136,10 +140,9 @@ export function TriagePredictionLabelFilter({
             aria-pressed={active}
             onClick={() => onLabelFilterChange(f.id)}
             className={cn(
-              'inline-flex items-center rounded-[4px] font-medium transition-colors',
-              size === 'comfortable' ? 'text-sm' : 'py-1.5 text-xs',
-              layout === 'fullWidth' ? 'min-w-0 flex-1 justify-center px-1' : 'px-2.5',
-              size === 'comfortable' && 'h-full min-h-0',
+              SEGMENT_BUTTON_CLASS,
+              size === 'comfortable' ? 'h-full min-h-0 text-sm' : undefined,
+              layout === 'fullWidth' ? 'min-w-0 flex-1 justify-center px-1' : undefined,
               active
                 ? 'bg-white text-[var(--hg-ink)] shadow-sm'
                 : 'text-[var(--hg-muted)] hover:bg-[var(--hg-soft)] hover:text-black',

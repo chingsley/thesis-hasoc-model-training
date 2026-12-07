@@ -516,10 +516,13 @@ const MOCK_CULTURAL_SEED: MockCulturalSeed[] = [
     language: 'igbo',
     term: 'ndị ofe mmanụ',
     variants: ['ndi ofe mmanu'],
-    category: 'ethnic_slur',
-    literal_meaning: 'An offensive term for Yoruba people.',
-    target_group: 'Yoruba people',
-    harm_potential: 'usually_hateful',
+    category: 'context_dependent',
+    literal_meaning:
+      'Literally "people of oily soup"; used as an offensive label for Yoruba people or people from western Nigeria.',
+    usage_note:
+      'Builds on "ofe mmanụ" (oily soup). Harm depends on whether the phrase targets a group or is used in another sense.',
+    target_group: 'Yoruba people or western Nigerians',
+    harm_potential: 'context_dependent',
     source: MOCK_CULTURAL_SOURCE,
   },
   {

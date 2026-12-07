@@ -1,12 +1,19 @@
 import type { TriageLabelFilter } from '@/components/dashboard/TriageTable';
 import { PLAIN_LABELS } from '@/lib/plain-language';
-import type { TriageBucketCounts, TriageStatsData } from '@/lib/types';
+import type { Label, TriageBucketCounts, TriageStatsData } from '@/lib/types';
+import { labelDefinitionInfo } from '@/components/dashboard/label-definition-info';
 import {
   SummaryStatCell,
   SummaryStatGrid,
   SummaryStatStrip,
   SummaryStatTile,
 } from '@/components/ui/summary-stat-strip';
+
+const KEY_LABEL: Record<'normal' | 'abuse' | 'hate', Label> = {
+  normal: 'Normal',
+  abuse: 'Abuse',
+  hate: 'Hate',
+};
 
 interface TriageStatsProps {
   labelFilter: TriageLabelFilter;
@@ -98,6 +105,7 @@ export function TriageStats({ labelFilter, stats, loading }: TriageStatsProps) {
           <SummaryStatCell key={item.label} index={index} columns={4} accent={item.accent}>
             <SummaryStatTile
               label={item.label}
+              labelInfo={item.key === 'total' ? undefined : labelDefinitionInfo(KEY_LABEL[item.key])}
               value={
                 typeof item.value === 'number' ? item.value.toLocaleString() : item.value
               }

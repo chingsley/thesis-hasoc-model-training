@@ -27,7 +27,7 @@ export const VOLUME_SERIES = {
   total: { key: 'total', label: 'Total', color: '#625885' },
   normal_count: { key: 'normal_count', label: 'Normal', color: LABEL_SERIES_COLOR.Normal },
   abuse_count: { key: 'abuse_count', label: 'Abuse', color: LABEL_SERIES_COLOR.Abuse },
-  hate_count: { key: 'hate_count', label: 'Hate', color: LABEL_SERIES_COLOR.HateFallback },
+  hate_count: { key: 'hate_count', label: 'Hate', color: LABEL_SERIES_COLOR.Hate },
 } as const;
 
 type SeriesKey = keyof typeof VOLUME_SERIES;
@@ -38,6 +38,10 @@ function resolveVolumeSeries() {
     total: {
       ...VOLUME_SERIES.total,
       color: readCssVar('--chart-1', VOLUME_SERIES.total.color),
+    },
+    abuse_count: {
+      ...VOLUME_SERIES.abuse_count,
+      color: readCssVar('--warning', '#fbe08a'),
     },
     hate_count: {
       ...VOLUME_SERIES.hate_count,

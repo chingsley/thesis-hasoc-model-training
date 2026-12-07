@@ -2,6 +2,7 @@ import type { ExplanationPayload } from '@/lib/types';
 import { Info } from 'lucide-react';
 import { Popover } from '@base-ui/react/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { INFO_TRIGGER_CLASS, InfoIcon } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 import { ExplanationStatusBadge } from '@/components/explainability/ExplanationStatusBadge';
 import {
@@ -104,20 +105,16 @@ function MetricHelpList({ view }: { view: HelpView; }) {
 function ConfidenceHelp() {
   return (
     <Popover.Root>
+      {/* Same icon as every other info icon (InfoTip); a popover because the help has tabs. */}
       <Popover.Trigger
         type="button"
         openOnHover
         delay={150}
         closeDelay={100}
         aria-label="About explanation confidence"
-        className={cn(
-          'inline-flex size-6 items-center justify-center rounded-[4px] transition-colors',
-          'text-[var(--hg-subtle)] hover:bg-white hover:text-[var(--hg-ink)]',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hg-brand)]/30',
-          'data-popup-open:bg-white data-popup-open:text-[var(--hg-ink)]',
-        )}
+        className={INFO_TRIGGER_CLASS}
       >
-        <Info className="size-3.5" aria-hidden />
+        <InfoIcon />
       </Popover.Trigger>
       <Popover.Portal>
         {/* Shift (rather than shrink) the popup when there is too little room below the icon, so the
@@ -282,8 +279,9 @@ export function ConfidenceMeter({ metrics, loading = false }: ConfidenceMeterPro
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <h3 className="text-[11px] font-semibold tracking-wide text-[var(--hg-muted)] uppercase">
+        {/* The row carries the heading's font size, so the info icon is sized to the heading. */}
+        <div className="flex items-center gap-1 text-[11px]">
+          <h3 className="font-semibold tracking-wide text-[var(--hg-muted)] uppercase">
             Explanation Confidence
           </h3>
           <ConfidenceHelp />

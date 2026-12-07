@@ -426,3 +426,78 @@ def seed_lexicon(path: Path | None = None) -> int:
     if inserted:
         logger.info("cultural context: seeded %s lexicon entries", inserted)
     return inserted
+
+
+def sync_unverified_seed_entries(path: Path | None = None) -> int:
+    """Refresh lexicon rows that still match an unreviewed seed entry in the JSON file.
+
+    Inserts are handled by seed_lexicon(); this updates meaning fields when the seed file
+    changes but the database row is unchanged (same source string, still needs_review).
+    Reviewed or user-edited entries are left alone.
+    """
+    entries = load_seed_entries(path)
+    updated = 0
+    for entry in entries:
+        if entry.get("review_status") != "needs_review":
+            continue
+        source = str(entry.get("source", "")).strip()
+        if not source.startswith("UNVERIFIED."):
+            continue
+        term = " ".join(str(entry["term"]).split())
+        key = match_key(term)
+        row = db.get_cultural_term_by_key(entry["language"], key)
+        if row is None:
+            continue
+        if row.get("review_status") != "needs_review":
+            continue
+        if str(row.get("source") or "").strip() != source:
+            continue
+        payload = {
+            "category": entry["category"],
+            "literal_meaning": str(entry["literal_meaning"]).strip(),
+            "usage_note": str(entry.get("usage_note") or "").strip(),
+            "target_group": (str(entry.get("target_group") or "").strip() or None),
+            "harm_potential": entry["harm_potential"],
+            "variants": _clean_variants(term, entry.get("variants")),
+        }
+        if (
+            row.get("category") == payload["category"]
+            and row.get("literal_meaning") == payload["literal_meaning"]
+            and row.get("usage_note") == payload["usage_note"]
+            and row.get("target_group") == payload["target_group"]
+            and row.get("harm_potential") == payload["harm_potential"]
+            and row.get("variants") == payload["variants"]
+        ):
+            continue
+        db.update_cultural_term(int(row["id"]), payload)
+        updated += 1
+    if updated:
+        logger.info("cultural context: refreshed %s unverified seed entries from JSON", updated)
+    return updated
+
+
+def prune_unverified_seed_removals(path: Path | None = None) -> int:
+    """Remove needs_review UNVERIFIED rows that are no longer in the seed file.
+
+    Plain insults with no context-dependent meaning are dropped from the lexicon on purpose;
+    reviewed notes and user edits are not touched.
+    """
+    entries = load_seed_entries(path)
+    seed_markers = {
+        f"{entry['language']}|{match_key(' '.join(str(entry['term']).split()))}" for entry in entries
+    }
+    removed = 0
+    for row in db.list_cultural_terms():
+        if row.get("review_status") != "needs_review":
+            continue
+        source = str(row.get("source") or "").strip()
+        if not source.startswith("UNVERIFIED."):
+            continue
+        marker = f"{row['language']}|{row['match_key']}"
+        if marker in seed_markers:
+            continue
+        if db.delete_cultural_term(int(row["id"])):
+            removed += 1
+    if removed:
+        logger.info("cultural context: removed %s unverified entries dropped from seed JSON", removed)
+    return removed

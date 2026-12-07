@@ -15,7 +15,7 @@ import {
 const DRIFT_SERIES = {
   normal_avg_confidence: { key: 'normal_avg_confidence', label: 'Normal', color: LABEL_SERIES_COLOR.Normal },
   abuse_avg_confidence: { key: 'abuse_avg_confidence', label: 'Abuse', color: LABEL_SERIES_COLOR.Abuse },
-  hate_avg_confidence: { key: 'hate_avg_confidence', label: 'Hate', color: LABEL_SERIES_COLOR.HateFallback },
+  hate_avg_confidence: { key: 'hate_avg_confidence', label: 'Hate', color: LABEL_SERIES_COLOR.Hate },
 } as const
 
 type SeriesKey = keyof typeof DRIFT_SERIES

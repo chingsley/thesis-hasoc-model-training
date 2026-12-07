@@ -346,7 +346,8 @@ export interface CulturalTermInput {
   category: CulturalCategory
   literal_meaning: string
   usage_note: string
-  target_group: string | null
+  /** No longer set from the dashboard: the meaning states who a term refers to. */
+  target_group?: string | null
   harm_potential: HarmPotential
   source: string
   /** Platform administrators only. Leave out to keep a suggestion held while editing it. */

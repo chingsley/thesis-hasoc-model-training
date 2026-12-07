@@ -49,7 +49,6 @@ function Field({ label, children }: { label: string; children: string }) {
 function noteHref(match: CulturalMatch, language: Language): string {
   const params = new URLSearchParams({
     language,
-    status: match.review_status,
     q: match.term,
   })
   return `/cultural-context?${params.toString()}`
@@ -146,7 +145,6 @@ function NoteCard({
       <dl className="space-y-2">
         <Field label="What it means">{match.literal_meaning}</Field>
         {match.usage_note ? <Field label="How it is used">{match.usage_note}</Field> : null}
-        {match.target_group ? <Field label="Who it refers to">{match.target_group}</Field> : null}
         <Field label="When it is harmful">{HARM_LABELS[match.harm_potential]}</Field>
         {variant === 'technical' ? (
           <>

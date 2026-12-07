@@ -24,7 +24,7 @@ import { SPLIT_RESULT_PANE, splitGridClass, splitInputPaneClass } from './split-
 const PROB_ROWS = [
   { key: 'normal' as const, label: 'Normal', fill: LABEL_SERIES_COLOR.Normal },
   { key: 'abuse' as const, label: 'Abuse', fill: LABEL_SERIES_COLOR.Abuse },
-  { key: 'hate' as const, label: 'Hate', fill: 'var(--hg-matrix-error, #c1002c)' },
+  { key: 'hate' as const, label: 'Hate', fill: LABEL_SERIES_COLOR.Hate },
 ] as const;
 
 function ProbabilityMeters({

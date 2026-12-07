@@ -10,7 +10,8 @@ import type {
 
 /**
  * Wording and helpers for the cultural context notes: what a culturally specific word can mean,
- * who it refers to and when it is harmful. A note explains a word; it never judges a post.
+ * who it refers to (stated in the meaning) and when it is harmful. A note explains a word; it
+ * never judges a post.
  */
 
 export const CULTURAL_CATEGORIES: CulturalCategory[] = [
@@ -41,10 +42,10 @@ export const HARM_POTENTIALS: HarmPotential[] = [
 ]
 
 export const HARM_LABELS: Record<HarmPotential, string> = {
-  usually_hateful: 'Usually used to attack a group',
+  usually_hateful: 'Usually offensive to a group',
   usually_abusive: 'Usually used to insult a person',
   context_dependent: 'Harmful only in some uses',
-  usually_neutral: 'Usually not harmful by itself',
+  usually_neutral: 'Can be harmless or offensive, depending on use',
 }
 
 /** Shown wherever notes appear, so a note is never read as a verdict on the post. */

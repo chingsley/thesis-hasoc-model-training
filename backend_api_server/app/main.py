@@ -103,6 +103,8 @@ async def lifespan(_: FastAPI):
         logger.exception("cultural context: earlier suggestions could not be moved to 'suggested'")
     try:
         cultural_context_service.seed_lexicon()
+        cultural_context_service.sync_unverified_seed_entries()
+        cultural_context_service.prune_unverified_seed_removals()
     except Exception:  # noqa: BLE001 - a bad seed file must not stop the API
         logger.exception("cultural context: the seed lexicon could not be loaded")
     model_sets.restore_saved_choice()

@@ -61,8 +61,11 @@ function BlockHeading({
             {step}
           </span>
         ) : null}
-        {children}
-        {technical ? <TechnicalName>{technical}</TechnicalName> : null}
+        {/* The info icon follows the words, so its spacing matches the other info icons. */}
+        <span>
+          {children}
+          {technical ? <TechnicalName className="ml-1">{technical}</TechnicalName> : null}
+        </span>
       </h3>
     </div>
   )
@@ -107,7 +110,6 @@ function Decision({
             )
           })}
         </div>
-        <p className="text-sm leading-relaxed text-[var(--hg-muted)]">{info.definition}</p>
         {top !== undefined ? (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

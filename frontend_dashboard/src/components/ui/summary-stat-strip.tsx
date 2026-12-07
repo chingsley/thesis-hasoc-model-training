@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 
 const SummaryStatBleedPaddingContext = createContext(true);
@@ -157,6 +158,7 @@ export function SummaryStatCell({
 
 export function SummaryStatTile({
   label,
+  labelInfo,
   value,
   subtitle,
   accent,
@@ -166,6 +168,8 @@ export function SummaryStatTile({
   trailing,
 }: {
   label: string;
+  /** Shown on hover over an info icon after the label, e.g. the definition of a class. */
+  labelInfo?: { label: string; content: ReactNode };
   value: ReactNode;
   subtitle?: string;
   accent?: boolean;
@@ -187,7 +191,14 @@ export function SummaryStatTile({
   return (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <p className={labelClass}>{label}</p>
+        <p className={labelClass}>
+          {label}
+          {labelInfo ? (
+            <InfoTip label={labelInfo.label} inverted={accent} className="ml-1">
+              {labelInfo.content}
+            </InfoTip>
+          ) : null}
+        </p>
         <div className="space-y-2">
           <div className={adornment ? 'flex flex-wrap items-center gap-2' : undefined}>
             <p

@@ -606,6 +606,7 @@ export async function createCulturalTerm(input: CulturalTermInput): Promise<Cult
     const now = new Date().toISOString();
     const created: CulturalTerm = {
       ...input,
+      target_group: input.target_group ?? null,
       id: Math.max(0, ...terms.map((term) => term.id)) + 1,
       match_key: matchKey(input.term),
       // Mock mode has no administrator, so every new note is a held suggestion.

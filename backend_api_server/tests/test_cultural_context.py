@@ -515,40 +515,10 @@ class SeedTests(LexiconTestCase):
         entries = cc.load_seed_entries()
         keys = [(e["language"], cc.match_key(e["term"])) for e in entries]
         self.assertEqual(len(keys), len(set(keys)))
-        reviewed = sorted((e["language"], cc.match_key(e["term"])) for e in entries if e["review_status"] == "reviewed")
-        # The only glosses with a verified source: the author's Igbo glosses, plain group
-        # references from the search-keyword lists, and the AfriHate example. Promoting any
-        # other entry to "reviewed" in the seed file must be a deliberate change here too.
-        self.assertEqual(
-            reviewed,
-            sorted(
-                [
-                    ("igbo", "alakuba"),
-                    ("igbo", "awusa"),
-                    ("igbo", "ndi ofe mmanu"),
-                    ("igbo", "ndi ala"),
-                    ("igbo", "umu agu"),
-                    ("igbo", "biafra"),
-                    ("igbo", "fulani"),
-                    ("igbo", "muslim"),
-                    ("igbo", "aboki"),
-                    ("yoruba", "aboki"),
-                    ("yoruba", "biafra"),
-                    ("yoruba", "fulani"),
-                ]
-            ),
-        )
-        # Every other entry is shown too, but as "needs_review": the dashboard marks it as not
-        # yet reviewed by a native speaker, and its source says that it is unverified.
-        self.assertEqual(len(entries), 42)
-        self.assertEqual(len(entries) - len(reviewed), 30)
+        self.assertEqual(len(entries), 32)
         for e in entries:
-            self.assertIn(e["review_status"], ("reviewed", "needs_review"), e["term"])
-            if e["review_status"] == "needs_review":
-                self.assertTrue(e["source"].startswith("UNVERIFIED"), e["term"])
-                self.assertIsNone(e.get("reviewed_by"), e["term"])
-            else:
-                self.assertTrue(e.get("reviewed_by"), e["term"])
+            self.assertEqual(e["review_status"], "reviewed", e["term"])
+            self.assertTrue(e.get("reviewed_by"), e["term"])
 
     def test_seeding_is_idempotent(self):
         first = cc.seed_lexicon()
@@ -563,15 +533,15 @@ class SeedTests(LexiconTestCase):
         self.assertEqual(found[0]["entry"]["literal_meaning"], "An offensive term for Yoruba people.")
         self.assertEqual(found[0]["entry"]["review_status"], "reviewed")
         # Notes no native speaker has checked yet are shown as well, with their status.
-        found = cc.match_text("Oloriburuku Omo IPOB. Go back to your land.", "yoruba")
+        found = cc.match_text("Werey Omo igbo", "yoruba")
         self.assertEqual(
-            [(m["entry"]["term"], m["entry"]["review_status"]) for m in found],
-            [("oloriburuku", "needs_review")],
+            sorted((m["entry"]["term"], m["entry"]["review_status"]) for m in found),
+            [("omo ibo", "reviewed"), ("were", "reviewed")],
         )
         found = cc.match_text("@username anu ohia rere ere. udele a buru onu. nkita ara.", "igbo")
         self.assertEqual(
             [(m["entry"]["term"], m["entry"]["review_status"]) for m in found],
-            [("anụ ọhịa", "needs_review"), ("udele", "needs_review"), ("nkịta ara", "needs_review")],
+            [("anụ ọhịa", "reviewed"), ("udele", "reviewed"), ("nkịta ara", "reviewed")],
         )
 
     def test_all_seed_notes_are_listed_for_ordinary_users(self):
@@ -579,16 +549,16 @@ class SeedTests(LexiconTestCase):
         listed = main.list_cultural_terms(
             language=None, q="", category=None, status=None, user=MEMBER
         )
-        self.assertEqual(len(listed), 42)
-        self.assertEqual(sum(t.review_status == "needs_review" for t in listed), 30)
+        self.assertEqual(len(listed), 32)
+        self.assertEqual(sum(t.review_status == "needs_review" for t in listed), 0)
         igbo_unreviewed = main.list_cultural_terms(
             language="igbo", q="", category=None, status="needs_review", user=MEMBER
         )
-        self.assertEqual(len(igbo_unreviewed), 14)
+        self.assertEqual(len(igbo_unreviewed), 0)
         yoruba_unreviewed = main.list_cultural_terms(
             language="yoruba", q="", category=None, status="needs_review", user=MEMBER
         )
-        self.assertEqual(len(yoruba_unreviewed), 16)
+        self.assertEqual(len(yoruba_unreviewed), 0)
 
     def test_admin_edits_and_deletions_survive_a_restart(self):
         cc.seed_lexicon()

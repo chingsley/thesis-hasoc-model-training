@@ -42,7 +42,7 @@ export const PLAIN_LABELS: Record<
     lower: 'hateful',
     definition:
       'Shows hatred towards a person or group because of their ethnicity, religion, gender or similar traits, or threatens violence.',
-    color: 'var(--hg-matrix-error)',
+    color: LABEL_SERIES_COLOR.Hate,
     probabilityKey: 'hate',
   },
 }

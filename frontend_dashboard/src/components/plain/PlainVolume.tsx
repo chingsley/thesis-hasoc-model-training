@@ -193,8 +193,8 @@ export function PlainVolume({ embedded = false }: { embedded?: boolean }) {
   const colors = useMemo<Record<Label, string>>(
     () => ({
       Normal: VOLUME_SERIES.normal_count.color,
-      Abuse: VOLUME_SERIES.abuse_count.color,
-      Hate: readCssVar('--hg-matrix-error', VOLUME_SERIES.hate_count.color),
+      Abuse: readCssVar('--warning', '#fbe08a'),
+      Hate: readCssVar('--destructive', '#e11d48'),
     }),
     // Re-read the CSS variable when the colour theme changes.
     [themeId],

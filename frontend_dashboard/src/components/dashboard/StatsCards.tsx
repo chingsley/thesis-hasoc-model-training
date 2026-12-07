@@ -1,5 +1,6 @@
 import { PLAIN_LABELS } from '@/lib/plain-language'
-import type { VolumeDataPoint } from '@/lib/types'
+import type { Label, VolumeDataPoint } from '@/lib/types'
+import { labelDefinitionInfo } from '@/components/dashboard/label-definition-info'
 import { sumVolume } from '@/lib/volume-csv'
 import { cn } from '@/lib/utils'
 import {
@@ -92,6 +93,7 @@ export function StatsCards({ volume, periodLabel }: StatsCardsProps) {
       accent: false,
       chart: false,
       dot: undefined,
+      definition: undefined,
     },
     {
       label: 'Normal Posts',
@@ -100,6 +102,7 @@ export function StatsCards({ volume, periodLabel }: StatsCardsProps) {
       accent: false,
       chart: false,
       dot: PLAIN_LABELS.Normal.color,
+      definition: 'Normal' as Label,
     },
     {
       label: 'Abusive Posts',
@@ -108,6 +111,7 @@ export function StatsCards({ volume, periodLabel }: StatsCardsProps) {
       accent: false,
       chart: false,
       dot: PLAIN_LABELS.Abuse.color,
+      definition: 'Abuse' as Label,
     },
     {
       label: 'Hateful Posts',
@@ -116,6 +120,7 @@ export function StatsCards({ volume, periodLabel }: StatsCardsProps) {
       accent: true,
       chart: true,
       dot: PLAIN_LABELS.Hate.color,
+      definition: 'Hate' as Label,
     },
   ] as const
 
@@ -126,6 +131,7 @@ export function StatsCards({ volume, periodLabel }: StatsCardsProps) {
           <SummaryStatCell key={item.label} index={index} columns={4} accent={item.accent}>
             <SummaryStatTile
               label={item.label}
+              labelInfo={item.definition ? labelDefinitionInfo(item.definition) : undefined}
               value={item.value.toLocaleString()}
               subtitle={item.subtitle}
               accent={item.accent}

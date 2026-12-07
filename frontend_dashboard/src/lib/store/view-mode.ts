@@ -3,8 +3,8 @@ import { persist } from 'zustand/middleware'
 
 /**
  * Dashboard-wide choice between the plain-language (non-expert) and technical (expert) designs.
- * Every page that offers both reads this one setting, so switching on one page switches all of
- * them, and the browser remembers the choice.
+ * Pages that offer both views read this setting (see routeSupportsViewMode). Switching on one such
+ * page applies on the others too, and the browser remembers the choice.
  */
 export type ViewMode = 'plain' | 'technical'
 
@@ -15,6 +15,20 @@ export const VIEW_MODES: { value: ViewMode; label: string; title: string }[] = [
   { value: 'plain', label: 'Plain language', title: 'Simple view for everyday users' },
   { value: 'technical', label: 'Technical', title: 'Detailed view for analysts' },
 ]
+
+/** Routes whose UI changes between plain and technical (toggle shown on these only). */
+const VIEW_MODE_PATHS = new Set([
+  '/',
+  '/analysis',
+  '/explainability',
+  '/performance',
+  '/testing',
+])
+
+export function routeSupportsViewMode(pathname: string): boolean {
+  const path = pathname.replace(/\/$/, '') || '/'
+  return VIEW_MODE_PATHS.has(path)
+}
 
 interface ViewModeState {
   viewMode: ViewMode
