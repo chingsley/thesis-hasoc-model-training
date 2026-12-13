@@ -1,5 +1,5 @@
 import type { ExplanationPayload } from '@/lib/types'
-import { ExplanationPanel } from './ExplanationPanel'
+import { ExplanationPanel, methodTitle } from './ExplanationPanel'
 import type { XaiMethod } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -12,16 +12,11 @@ interface ExplanationComparisonProps {
    * Classify Posts result pane, where two columns would cut off the method names.
    */
   singleColumn?: boolean
+  /** Plain view: number the methods ("Method 1: LIME") and leave out their hints. */
+  numbered?: boolean
 }
 
 const methods: XaiMethod[] = ['lime', 'shap', 'attention_rollout', 'integrated_gradients']
-
-const methodLabels: Record<XaiMethod, string> = {
-  lime: 'LIME',
-  shap: 'SHAP',
-  attention_rollout: 'Attention Rollout',
-  integrated_gradients: 'Integrated Gradients',
-}
 
 function AttributionLegend() {
   return (
@@ -38,16 +33,17 @@ function AttributionLegend() {
   )
 }
 
-function ExplanationSkeleton({ method }: { method: XaiMethod }) {
+function ExplanationSkeleton({ method, number }: { method: XaiMethod; number?: number }) {
+  const title = methodTitle(method, number)
   return (
     <article className="flex min-h-[148px] flex-col overflow-hidden rounded-[4px] border border-[var(--hg-border)] bg-white">
       <header className="flex items-center justify-between gap-3 border-b border-[var(--hg-border)] px-4 py-2.5">
-        <h4 className="text-sm font-semibold text-[var(--hg-ink)]">{methodLabels[method]}</h4>
+        <h4 className="text-sm font-semibold text-[var(--hg-ink)]">{title}</h4>
         <span className="text-[10px] font-medium tracking-wide text-[var(--hg-subtle)] uppercase">
           Computing
         </span>
       </header>
-      <div className="space-y-2.5 px-4 py-3.5" aria-label={`${methodLabels[method]} loading`}>
+      <div className="space-y-2.5 px-4 py-3.5" aria-label={`${title} loading`}>
         <div className="h-3.5 w-full animate-pulse rounded bg-[var(--hg-canvas)]" />
         <div className="h-3.5 w-5/6 animate-pulse rounded bg-[var(--hg-canvas)]" />
         <div className="h-3.5 w-2/3 animate-pulse rounded bg-[var(--hg-canvas)]" />
@@ -60,6 +56,7 @@ export function ExplanationComparison({
   explanation,
   loadingMethods = [],
   singleColumn = false,
+  numbered = false,
 }: ExplanationComparisonProps) {
   return (
     <section className="space-y-3">
@@ -70,17 +67,19 @@ export function ExplanationComparison({
         <AttributionLegend />
       </div>
       <div className={cn('grid grid-cols-1 gap-3', !singleColumn && 'xl:grid-cols-2')}>
-        {methods.map((method) =>
-          !explanation.methods[method] && loadingMethods.includes(method) ? (
-            <ExplanationSkeleton key={method} method={method} />
+        {methods.map((method, index) => {
+          const number = numbered ? index + 1 : undefined
+          return !explanation.methods[method] && loadingMethods.includes(method) ? (
+            <ExplanationSkeleton key={method} method={method} number={number} />
           ) : (
             <ExplanationPanel
               key={method}
               method={method}
+              number={number}
               explanation={explanation.methods[method]}
             />
-          ),
-        )}
+          )
+        })}
       </div>
     </section>
   )

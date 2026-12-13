@@ -1,14 +1,6 @@
 import { cn } from '@/lib/utils'
 import type { ExplanationPayload } from './types'
 
-/**
- * Caution-sign palette for “Needs review” (mirrors `--hg-caution-*` in styles/themes.css).
- * Change the CSS variables to try other colors app-wide.
- */
-export const HG_CAUTION_BG = '#fcd12a'
-export const HG_CAUTION_BORDER = '#000000'
-export const HG_CAUTION_TEXT = '#000000'
-
 /** Targets shared by the Explanation Confidence panel and the plain-language view. */
 export const AGREEMENT_TARGET = 0.5
 export const FIDELITY_TARGET = 0.4

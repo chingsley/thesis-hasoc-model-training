@@ -1,11 +1,8 @@
-import { PICKS_PER_METHOD, methodWordScores, postWords, wordKey } from './explain-consensus'
 import type {
   CulturalCategory,
   CulturalMatch,
   CulturalTerm,
-  ExplanationPayload,
   HarmPotential,
-  XaiMethod,
 } from './types'
 
 /**
@@ -55,72 +52,7 @@ export const NOTES_DISCLAIMER =
 /** Mark shown with every note that no native speaker has confirmed yet. */
 export const NOT_REVIEWED_TAG = 'Not yet reviewed by a native speaker'
 
-/** One sentence under the mark, where there is room for it. */
-export const NOT_REVIEWED_HINT =
-  'This note has not been checked by a native speaker yet. It may be incomplete or wrong.'
-
 export const LANGUAGE_NAMES = { igbo: 'Igbo', yoruba: 'Yoruba' } as const
-
-const XAI_METHOD_NAMES: Record<XaiMethod, string> = {
-  lime: 'LIME',
-  shap: 'SHAP',
-  attention_rollout: 'Attention Rollout',
-  integrated_gradients: 'Integrated Gradients',
-}
-const XAI_METHODS: XaiMethod[] = ['lime', 'shap', 'attention_rollout', 'integrated_gradients']
-
-/**
- * Word keys (see wordKey) of the post's words that a note covers. The explanation methods score
- * whitespace-separated words, so the note's code-point span is mapped back onto those words.
- */
-export function matchWordKeys(
-  text: string,
-  match: Pick<CulturalMatch, 'start' | 'end'>,
-): string[] {
-  const points = Array.from(text)
-  const keys: string[] = []
-  let wordStart = -1
-  const flush = (end: number) => {
-    if (wordStart < 0) return
-    if (wordStart < match.end && end > match.start) {
-      const key = wordKey(points.slice(wordStart, end).join(''))
-      if (key) keys.push(key)
-    }
-    wordStart = -1
-  }
-  points.forEach((ch, index) => {
-    if (/\s/.test(ch)) flush(index)
-    else if (wordStart < 0) wordStart = index
-  })
-  flush(points.length)
-  return keys
-}
-
-/**
- * Explanation methods that rank one of the note's words among their strongest words pushing
- * towards the predicted label (the same picks the plain-language key words are built from).
- */
-export function methodsRelyingOn(
-  text: string,
-  methods: ExplanationPayload['methods'],
-  match: Pick<CulturalMatch, 'start' | 'end'>,
-): string[] {
-  const keys = new Set(matchWordKeys(text, match))
-  if (keys.size === 0) return []
-  const words = postWords(text)
-  const inPost = new Set(words.map(wordKey))
-  const relying: string[] = []
-  for (const method of XAI_METHODS) {
-    const scores = methodWordScores(methods[method], words)
-    if (!scores) continue
-    const picks = [...scores.entries()]
-      .filter(([key, score]) => score > 0 && inPost.has(key))
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, PICKS_PER_METHOD)
-    if (picks.some(([key]) => keys.has(key))) relying.push(XAI_METHOD_NAMES[method])
-  }
-  return relying
-}
 
 /** Several occurrences of one note in a post, merged for display. */
 export interface NoteInPost {

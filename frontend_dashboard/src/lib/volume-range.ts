@@ -25,9 +25,6 @@ export const MAX_CUSTOM_DAYS = 90
 /** Card heading for post volume charts (Overview, plain + technical). */
 export const VOLUME_CHART_TITLE = 'Posts processed over time'
 
-/** @deprecated use VolumePresetId */
-export type VolumeRangeId = VolumePresetId
-
 export function getVolumeRange(id: VolumePresetId): VolumeRangeOption {
   return (
     VOLUME_RANGE_OPTIONS.find((o) => o.id === id) ??

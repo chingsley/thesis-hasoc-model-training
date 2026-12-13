@@ -240,14 +240,6 @@ export interface LoginResponse {
   user: User
 }
 
-export interface OverviewStats {
-  language: Language
-  total: number
-  normal: number
-  abuse: number
-  hate: number
-}
-
 export interface ApiKeyInfo {
   id: number
   name: string

@@ -80,9 +80,3 @@ export function exactPercent(rate: number): string {
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return count === 1 ? singular : pluralForm
 }
-
-/** "a", "a and b", "a, b and c". */
-export function joinWithAnd(items: string[]): string {
-  if (items.length <= 1) return items.join('')
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
-}

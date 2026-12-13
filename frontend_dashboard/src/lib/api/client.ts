@@ -19,7 +19,6 @@ import type {
   ModelSetName,
   ModelSetStatus,
   OrganizationInfo,
-  OverviewStats,
   XaiMethod,
   TriageStatus,
   CulturalCategory,
@@ -73,7 +72,7 @@ export async function fetchPosts(
   return apiFetch<Post[]>(`/predictions?${params.toString()}`);
 }
 
-export async function fetchTriagePosts(language: Language): Promise<Post[]> {
+async function fetchTriagePosts(language: Language): Promise<Post[]> {
   if (USE_MOCK) {
     const posts = await fetchPosts(language);
     return posts.filter((p) => p.predicted_label === 'Hate' || p.predicted_label === 'Abuse');
@@ -320,13 +319,6 @@ export async function switchModelSet(modelSet: ModelSetName): Promise<ModelSetSt
   });
 }
 
-export async function fetchOverviewStats(language: Language): Promise<OverviewStats> {
-  if (USE_MOCK) {
-    return delay({ language, total: 42, normal: 20, abuse: 10, hate: 12 });
-  }
-  return apiFetch<OverviewStats>(`/stats/overview?language=${language}`);
-}
-
 export async function fetchDriftData(language: Language): Promise<DriftDataPoint[]> {
   if (USE_MOCK) {
     return delay(generateMockDriftData(), 200);
@@ -520,9 +512,6 @@ export async function singleClassify(
     use_openai_moderation: data.use_openai_moderation,
   };
 }
-
-/** @deprecated Use singleClassify instead */
-export const mockSingleClassify = singleClassify;
 
 // --- Cultural context: notes on culturally specific words ---
 

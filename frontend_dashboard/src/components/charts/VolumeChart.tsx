@@ -20,7 +20,8 @@ import {
 /** Recharts plot height (2/3 of original 320px — denser card without changing axis domain). */
 export const VOLUME_CHART_HEIGHT = 214;
 
-const VOLUME_CHART_MARGIN = { top: 8, right: 8, left: 2, bottom: 0 };
+// The right margin leaves room for the last date label, which is centred on the chart's edge.
+const VOLUME_CHART_MARGIN = { top: 8, right: 24, left: 2, bottom: 0 };
 
 /** Brand series — Normal vs Hate kept clearly distinct */
 export const VOLUME_SERIES = {

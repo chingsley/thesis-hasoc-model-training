@@ -5,13 +5,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge, labelBadgeVariant } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ConfidenceMeter } from '@/components/explainability/ConfidenceMeter';
-import { ExplanationComparison } from '@/components/explainability/ExplanationComparison';
-import { PlainExplanation } from '@/components/explainability/PlainExplanation';
+import { ExplanationView } from '@/components/explainability/ExplanationView';
 import { CulturalContextPanel } from '@/components/cultural/CulturalContextPanel';
 import { usePostExplanation } from '@/hooks/use-explanations';
 import { useViewMode } from '@/lib/store/view-mode';
-import { certaintyPhrase, toLabel } from '@/lib/plain-language';
+import { PLAIN_LABELS, certaintyPhrase, toLabel } from '@/lib/plain-language';
 import { useDashboardStore } from '@/lib/store/dashboard';
 import { singleClassify } from '@/lib/api/client';
 import { useActiveModel } from '@/hooks/use-active-model';
@@ -355,24 +353,41 @@ export function TextTester() {
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-medium tracking-wide text-[var(--hg-subtle)] uppercase">
-                        Confidence
+                      <p className="text-[10px] font-medium tracking-wide whitespace-nowrap text-[var(--hg-subtle)] uppercase">
+                        Confidence{' '}
+                        <span className="font-normal tracking-normal normal-case">
+                          (
+                          {viewMode === 'plain' && topConfidence !== null
+                            ? certaintyPhrase(topConfidence / 100)
+                            : 'Top-class probability'}
+                          )
+                        </span>
                       </p>
                       <p className="text-sm font-semibold tabular-nums text-[var(--hg-ink)]">
                         {topConfidence}%
                       </p>
-                      <p className="text-[10px] text-[var(--hg-muted)]">
-                        {viewMode === 'plain' && topConfidence !== null
-                          ? certaintyPhrase(topConfidence / 100)
-                          : 'Top-class probability'}
-                      </p>
+                      {topConfidence !== null && predictedLabel ? (
+                        <div
+                          className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-[var(--hg-canvas)]"
+                          role="img"
+                          aria-label={`${topConfidence}% confidence`}
+                        >
+                          <div
+                            className="h-full rounded-full transition-[width] duration-500"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, topConfidence))}%`,
+                              backgroundColor: PLAIN_LABELS[predictedLabel].color,
+                            }}
+                          />
+                        </div>
+                      ) : null}
                     </div>
                     {result.model_id && (
-                      <div className="min-w-0 sm:ml-auto sm:text-right">
+                      <div className="min-w-0 flex-1 basis-40 sm:text-right">
                         <p className="text-[10px] font-medium tracking-wide text-[var(--hg-subtle)] uppercase">
                           Model
                         </p>
-                        <p className="max-w-[14rem] truncate font-mono text-[11px] text-[var(--hg-muted)]" title={result.model_id}>
+                        <p className="max-w-[14rem] truncate font-mono sm:ml-auto text-[11px] text-[var(--hg-muted)]" title={result.model_id}>
                           {result.model_id}
                         </p>
                         {modelSet ? (
@@ -399,19 +414,8 @@ export function TextTester() {
                       </p>
                     </div>
 
-                    {viewMode === 'plain' ? (
-                      <PlainExplanation
-                        text={submitted?.text ?? ''}
-                        label={predictedLabel ?? 'Normal'}
-                        language={submitted?.language}
-                        probabilities={result.probabilities}
-                        explanation={explanation}
-                        loading={explanationLoading}
-                        unavailableReason={unavailableReason}
-                        decisionTechnicalName="Class probabilities"
-                      />
-                    ) : (
-                      <div className="space-y-8">
+                    <div className="space-y-8">
+                      {viewMode === 'technical' ? (
                         <div className="space-y-3 rounded-[4px] border border-[var(--hg-border)] p-4">
                           <div>
                             <h3 className="text-sm font-semibold text-[var(--hg-ink)]">Class probabilities</h3>
@@ -424,33 +428,34 @@ export function TextTester() {
                             predicted={result.predicted_label}
                           />
                         </div>
-                        {explanation ? (
-                          <>
-                            <ConfidenceMeter metrics={explanation.metrics} loading={explanationLoading} />
-                            <ExplanationComparison
-                              explanation={explanation}
-                              loadingMethods={loadingMethods}
-                              singleColumn
-                            />
-                          </>
-                        ) : (
+                      ) : null}
+                      {/* The same methods, confidence and cultural notes as the Explainability card. */}
+                      {explanation && submitted ? (
+                        <ExplanationView
+                          text={submitted.text}
+                          language={submitted.language}
+                          explanation={explanation}
+                          loadingMethods={loadingMethods}
+                          loading={explanationLoading}
+                          singleColumn
+                        />
+                      ) : (
+                        <>
                           <div className="rounded-[4px] border border-dashed border-[var(--hg-border)] px-3 py-6 text-center">
                             <p className="text-xs text-[var(--hg-muted)]">
                               {unavailableReason ?? 'No explanation is available for this text.'}
                             </p>
                           </div>
-                        )}
-                        {submitted ? (
-                          <CulturalContextPanel
-                            text={submitted.text}
-                            language={submitted.language}
-                            variant="technical"
-                            explanation={explanation}
-                            explanationLoading={explanationLoading}
-                          />
-                        ) : null}
-                      </div>
-                    )}
+                          {submitted ? (
+                            <CulturalContextPanel
+                              text={submitted.text}
+                              language={submitted.language}
+                              variant="brief"
+                            />
+                          ) : null}
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               ) : (

@@ -219,7 +219,8 @@ export function ModelDriftChart({ data }: ModelDriftChartProps) {
       </div>
       <DriftKpiStrip points={points} />
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        {/* The right margin leaves room for the last date label, which is centred on the chart's edge. */}
+        <LineChart data={points} margin={{ top: 8, right: 24, left: 0, bottom: 0 }}>
           <CartesianGrid
             strokeDasharray="0"
             stroke="#e8edf5"

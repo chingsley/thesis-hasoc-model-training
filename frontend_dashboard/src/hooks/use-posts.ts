@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDashboardStore } from '@/lib/store/dashboard'
 import {
   fetchPosts,
-  fetchTriagePosts,
   fetchTriageStats,
   fetchTriagePostsPage,
   flagPost,
@@ -24,14 +23,6 @@ function patchPostInLists(queryClient: ReturnType<typeof useQueryClient>, langua
 function invalidateTriage(queryClient: ReturnType<typeof useQueryClient>, language: string) {
   void queryClient.invalidateQueries({ queryKey: ['triage-stats', language] })
   void queryClient.invalidateQueries({ queryKey: ['triage-posts', language] })
-}
-
-export function useTriagePosts() {
-  const language = useDashboardStore((s) => s.language)
-  return useQuery({
-    queryKey: ['triage', language],
-    queryFn: () => fetchTriagePosts(language),
-  })
 }
 
 /** Classified posts for Explainability; refetches when prediction label pill changes. */

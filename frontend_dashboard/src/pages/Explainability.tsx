@@ -291,49 +291,44 @@ export default function Explainability() {
             <SectionTitle
               size="md"
               pageTitle={false}
-              headingLevel={viewMode === 'plain' ? 'h3' : 'h2'}
+              headingLevel="h2"
               description={
-                viewMode === 'plain'
-                  ? selectedPost
-                    ? undefined
-                    : 'Pick a post to see why HateGuard gave it its label.'
-                  : selectedPost
-                    ? 'Explanation by multiple XAI methods'
-                    : 'Pick a post to compare explanation methods.'
+                selectedPost
+                  ? viewMode === 'plain'
+                    ? 'Explanation using 4 methods'
+                    : 'Explanation by 4 XAI Methods'
+                  : 'Pick a post to compare explanation methods.'
               }
             >
-              {selectedPost
-                ? `Explanation for ${selectedPost.id}`
-                : viewMode === 'plain'
-                  ? 'Explanation'
-                  : 'Explanation Comparison'}
+              {selectedPost ? `Explanation for ${selectedPost.id}` : 'Explanation Comparison'}
             </SectionTitle>
-            {selectedPost ? (
-              <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[var(--hg-muted)]">
-                {selectedPost.tweet}
-              </p>
-            ) : null}
           </CardHeader>
           <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pt-5 pb-5">
             {explanation && selectedPost ? (
-              <ExplanationView
-                text={selectedPost.tweet}
-                label={explanation.label}
-                language={selectedPost.language}
-                probabilities={selectedPost.probabilities}
-                explanation={explanation}
-                loadingMethods={loadingMethods}
-                loading={explanationLoading}
-              />
+              <div className="space-y-8">
+                <section className="space-y-3" aria-label="Post">
+                  <h3 className="text-[11px] font-semibold tracking-wide text-[var(--hg-muted)] uppercase">
+                    Post
+                  </h3>
+                  <p className="text-sm leading-relaxed break-words whitespace-pre-wrap text-[var(--hg-ink)]">
+                    {selectedPost.tweet}
+                  </p>
+                </section>
+                <ExplanationView
+                  text={selectedPost.tweet}
+                  language={selectedPost.language}
+                  explanation={explanation}
+                  loadingMethods={loadingMethods}
+                  loading={explanationLoading}
+                />
+              </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-[4px] border border-dashed border-[var(--hg-border)] bg-[var(--hg-canvas)] px-6 py-16 text-center">
                 <p className="text-sm font-medium text-[var(--hg-ink)]">
                   Select a post to inspect explanations
                 </p>
                 <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[var(--hg-muted)]">
-                  {viewMode === 'plain'
-                    ? 'You will see the label, how sure HateGuard is, and the words that led to it.'
-                    : 'Compare LIME, SHAP, Attention Rollout, and Integrated Gradients token by token.'}
+                  Compare LIME, SHAP, Attention Rollout, and Integrated Gradients token by token.
                 </p>
               </div>
             )}

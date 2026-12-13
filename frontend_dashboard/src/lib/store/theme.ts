@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { applyColorTheme } from '@/lib/theme/applyTheme'
 import {
-  DEFAULT_THEME_ID,
   readStoredThemeIdForUser,
   resolveThemeIdForSession,
   writeGlobalThemeId,
@@ -27,10 +26,6 @@ export const useThemeStore = create<ThemeState>((set) => ({
     set({ themeId })
   },
 }))
-
-export function resetThemeToDefault(): void {
-  useThemeStore.getState().setThemeId(DEFAULT_THEME_ID)
-}
 
 function syncThemeWithAuthUser(userId: number | null): void {
   let themeId: ColorThemeId

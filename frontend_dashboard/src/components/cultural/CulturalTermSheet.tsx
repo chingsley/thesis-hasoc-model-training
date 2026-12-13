@@ -1,16 +1,16 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
+} from '@/components/ui/select';
 import {
   SIDE_SHEET_CANCEL_CLASS,
   SIDE_SHEET_SUBMIT_CLASS,
@@ -19,60 +19,60 @@ import {
   SideSheetFooter,
   SideSheetHeader,
   SideSheetSection,
-} from '@/components/ui/side-sheet'
-import { Textarea } from '@/components/ui/textarea'
-import { useCulturalTermMutations } from '@/hooks/use-cultural-context'
-import { ApiError } from '@/lib/api/http'
+} from '@/components/ui/side-sheet';
+import { Textarea } from '@/components/ui/textarea';
+import { useCulturalTermMutations } from '@/hooks/use-cultural-context';
+import { ApiError } from '@/lib/api/http';
 import {
   CATEGORY_LABELS,
   CULTURAL_CATEGORIES,
   HARM_LABELS,
   HARM_POTENTIALS,
   LANGUAGE_NAMES,
-} from '@/lib/cultural-context'
+} from '@/lib/cultural-context';
 import type {
   CulturalCategory,
   CulturalReviewStatus,
   CulturalTerm,
   HarmPotential,
   Language,
-} from '@/lib/types'
+} from '@/lib/types';
 
 interface CulturalTermSheetProps {
-  open: boolean
-  onClose: () => void
-  language: Language
+  open: boolean;
+  onClose: () => void;
+  language: Language;
   /** Platform administrators add and edit notes directly; everyone else sends a suggestion. */
-  isAdmin: boolean
+  isAdmin: boolean;
   /** The note being edited (administrators only); omitted for a new note or suggestion. */
-  term?: CulturalTerm | null
+  term?: CulturalTerm | null;
 }
 
 const CATEGORY_ITEMS = CULTURAL_CATEGORIES.map((value) => ({
   value,
   label: CATEGORY_LABELS[value],
-}))
-const HARM_ITEMS = HARM_POTENTIALS.map((value) => ({ value, label: HARM_LABELS[value] }))
+}));
+const HARM_ITEMS = HARM_POTENTIALS.map((value) => ({ value, label: HARM_LABELS[value] }));
 // A note is either approved (shown to everyone) or a user's suggestion that is held until an
 // administrator approves it. The status is chosen only while editing a suggestion; every note an
 // administrator adds or edits is approved.
-const SUGGESTION_STATUS_ITEMS: { value: CulturalReviewStatus; label: string }[] = [
+const SUGGESTION_STATUS_ITEMS: { value: CulturalReviewStatus; label: string; }[] = [
   { value: 'suggested', label: 'Suggested (held, not shown)' },
   { value: 'reviewed', label: 'Approved (shown to everyone)' },
-]
+];
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     try {
-      const parsed = JSON.parse(err.message) as { detail?: unknown }
-      if (typeof parsed.detail === 'string') return parsed.detail
-      if (Array.isArray(parsed.detail)) return 'Please check the fields and try again.'
+      const parsed = JSON.parse(err.message) as { detail?: unknown; };
+      if (typeof parsed.detail === 'string') return parsed.detail;
+      if (Array.isArray(parsed.detail)) return 'Please check the fields and try again.';
     } catch {
       /* plain text */
     }
-    return err.message || 'The request failed.'
+    return err.message || 'The request failed.';
   }
-  return 'Something went wrong. Please try again.'
+  return 'Something went wrong. Please try again.';
 }
 
 function FieldRow({
@@ -81,10 +81,10 @@ function FieldRow({
   hint,
   children,
 }: {
-  id: string
-  label: string
-  hint?: string
-  children: ReactNode
+  id: string;
+  label: string;
+  hint?: string;
+  children: ReactNode;
 }) {
   return (
     <div className="space-y-1.5">
@@ -92,7 +92,7 @@ function FieldRow({
       {children}
       {hint ? <p className="text-xs leading-relaxed text-[var(--hg-muted)]">{hint}</p> : null}
     </div>
-  )
+  );
 }
 
 function CulturalTermForm({
@@ -103,35 +103,35 @@ function CulturalTermForm({
   termInputRef,
   mutations: { create, update },
 }: Omit<CulturalTermSheetProps, 'open'> & {
-  termInputRef: RefObject<HTMLInputElement | null>
-  mutations: ReturnType<typeof useCulturalTermMutations>
+  termInputRef: RefObject<HTMLInputElement | null>;
+  mutations: ReturnType<typeof useCulturalTermMutations>;
 }) {
-  const editing = term != null
-  const [name, setName] = useState(term?.term ?? '')
-  const [variants, setVariants] = useState(term?.variants.join(', ') ?? '')
-  const [category, setCategory] = useState<CulturalCategory | ''>(term?.category ?? '')
-  const [meaning, setMeaning] = useState(term?.literal_meaning ?? '')
-  const [usage, setUsage] = useState(term?.usage_note ?? '')
-  const [harm, setHarm] = useState<HarmPotential | ''>(term?.harm_potential ?? '')
-  const [source, setSource] = useState(term?.source ?? '')
-  const editingSuggestion = term?.review_status === 'suggested'
+  const editing = term != null;
+  const [name, setName] = useState(term?.term ?? '');
+  const [variants, setVariants] = useState(term?.variants.join(', ') ?? '');
+  const [category, setCategory] = useState<CulturalCategory | ''>(term?.category ?? '');
+  const [meaning, setMeaning] = useState(term?.literal_meaning ?? '');
+  const [usage, setUsage] = useState(term?.usage_note ?? '');
+  const [harm, setHarm] = useState<HarmPotential | ''>(term?.harm_potential ?? '');
+  const [source, setSource] = useState(term?.source ?? '');
+  const editingSuggestion = term?.review_status === 'suggested';
   const [status, setStatus] = useState<CulturalReviewStatus>(
     editingSuggestion ? 'suggested' : 'reviewed',
-  )
-  const [reviewedBy, setReviewedBy] = useState(term?.reviewed_by ?? '')
-  const [error, setError] = useState<string | null>(null)
+  );
+  const [reviewedBy, setReviewedBy] = useState(term?.reviewed_by ?? '');
+  const [error, setError] = useState<string | null>(null);
 
-  const busy = create.isPending || update.isPending
-  const languageName = LANGUAGE_NAMES[term?.language ?? language]
+  const busy = create.isPending || update.isPending;
+  const languageName = LANGUAGE_NAMES[term?.language ?? language];
 
   const handleSubmit = async () => {
-    const cleanName = name.trim()
-    const cleanMeaning = meaning.trim()
-    if (cleanName.length < 2) return setError('Enter the term.')
-    if (!category) return setError('Choose the kind of term.')
-    if (cleanMeaning.length < 2) return setError('Say what the term means.')
-    if (!harm) return setError('Choose when the term is harmful.')
-    setError(null)
+    const cleanName = name.trim();
+    const cleanMeaning = meaning.trim();
+    if (cleanName.length < 2) return setError('Enter the term.');
+    if (!category) return setError('Choose the kind of term.');
+    if (cleanMeaning.length < 2) return setError('Say what the term means.');
+    if (!harm) return setError('Choose when the term is harmful.');
+    setError(null);
 
     const fields = {
       term: cleanName,
@@ -150,31 +150,31 @@ function CulturalTermForm({
       // reviewed note says who checked it.
       ...(isAdmin && status !== 'suggested' ? { review_status: status } : {}),
       ...(isAdmin && status === 'reviewed' ? { reviewed_by: reviewedBy.trim() || null } : {}),
-    }
+    };
     try {
       if (editing) {
-        await update.mutateAsync({ id: term.id, changes: fields })
-        toast.success('Note saved')
+        await update.mutateAsync({ id: term.id, changes: fields });
+        toast.success('Note saved');
       } else {
-        const created = await create.mutateAsync({ language, ...fields })
+        const created = await create.mutateAsync({ language, ...fields });
         if (created.review_status !== 'suggested') {
-          toast.success('Note added', { description: 'It is now shown beside matching posts.' })
+          toast.success('Note added', { description: 'It is now shown beside matching posts.' });
         } else {
           toast.success('Suggestion sent', {
             description: 'It will be shown after an administrator accepts it.',
-          })
+          });
         }
       }
-      onClose()
+      onClose();
     } catch (err) {
-      setError(errorMessage(err))
+      setError(errorMessage(err));
     }
-  }
+  };
 
   return (
     <>
       <SideSheetHeader
-        title={editing ? 'Edit note' : isAdmin ? 'Add a term' : 'Suggest a term'}
+        title={editing ? 'Edit note' : isAdmin ? 'Add new term' : 'Suggest a term'}
         description={
           isAdmin
             ? `A note for ${languageName} posts. Write only what you can support with a source or a native speaker's knowledge.`
@@ -360,7 +360,7 @@ function CulturalTermForm({
         </Button>
       </SideSheetFooter>
     </>
-  )
+  );
 }
 
 /**
@@ -368,10 +368,10 @@ function CulturalTermForm({
  * administrators), in the same layout as the relabel sheet.
  */
 export function CulturalTermSheet({ open, onClose, ...form }: CulturalTermSheetProps) {
-  const termInputRef = useRef<HTMLInputElement>(null)
+  const termInputRef = useRef<HTMLInputElement>(null);
   // Held here so that the sheet cannot be closed while a save is in progress.
-  const mutations = useCulturalTermMutations()
-  const busy = mutations.create.isPending || mutations.update.isPending
+  const mutations = useCulturalTermMutations();
+  const busy = mutations.create.isPending || mutations.update.isPending;
   return (
     <SideSheet open={open} onClose={onClose} busy={busy} initialFocus={termInputRef}>
       {/* Remount per note so the fields always start from the note being edited. */}
@@ -383,5 +383,5 @@ export function CulturalTermSheet({ open, onClose, ...form }: CulturalTermSheetP
         {...form}
       />
     </SideSheet>
-  )
+  );
 }

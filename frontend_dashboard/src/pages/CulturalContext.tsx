@@ -255,72 +255,76 @@ export default function CulturalContext() {
           >
             {showingSuggestions ? `Suggested ${languageName} Notes` : `${languageName} Notes`}
           </SectionTitle>
-          <CardAction className="flex flex-col items-end gap-2 self-center">
-            {isAdmin ? (
-              <div
-                className={SEGMENT_GROUP_CLASS}
-                role="group"
-                aria-label="Note status"
-              >
-                {viewOptions.map((option) => {
-                  const active = view === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setView(option.value)}
-                      className={cn(
-                        SEGMENT_BUTTON_CLASS,
-                        'tabular-nums whitespace-nowrap',
-                        active
-                          ? 'bg-white text-[var(--hg-ink)] shadow-sm'
-                          : 'text-[var(--hg-muted)] hover:bg-[var(--hg-soft)] hover:text-black',
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
+          <CardAction className="self-center">
             <Button type="button" onClick={openCreate} className="h-9 gap-1.5 px-4">
               <Plus aria-hidden />
-              {isAdmin ? 'Add a term' : 'Suggest a term'}
+              {isAdmin ? 'Add new term' : 'Suggest a term'}
             </Button>
           </CardAction>
-          <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-2.5">
-            <div className={QUERY_CONTROL_WRAP}>
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--hg-subtle)]"
-                aria-hidden
-              />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search terms and meanings"
-                aria-label="Search terms and meanings"
-                className={QUERY_SEARCH_INPUT}
-              />
+          <div className="col-span-2 flex min-w-0 flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <div className={QUERY_CONTROL_WRAP}>
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--hg-subtle)]"
+                  aria-hidden
+                />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search terms and meanings"
+                  aria-label="Search terms and meanings"
+                  className={QUERY_SEARCH_INPUT}
+                />
+              </div>
+              <div className={cn(QUERY_CONTROL_WRAP, 'shrink-0')}>
+                <Select
+                  value={category}
+                  onValueChange={(value) => setCategory(value as CategoryFilter)}
+                  items={CATEGORY_FILTER_ITEMS}
+                >
+                  <SelectTrigger aria-label="Kind of term" className={QUERY_SELECT_TRIGGER}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORY_FILTER_ITEMS.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className={cn(QUERY_CONTROL_WRAP, 'shrink-0')}>
-              <Select
-                value={category}
-                onValueChange={(value) => setCategory(value as CategoryFilter)}
-                items={CATEGORY_FILTER_ITEMS}
-              >
-                <SelectTrigger aria-label="Kind of term" className={QUERY_SELECT_TRIGGER}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORY_FILTER_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {isAdmin ? (
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <div
+                  className={cn(SEGMENT_GROUP_CLASS, 'h-9')}
+                  role="group"
+                  aria-label="Note status"
+                >
+                  {viewOptions.map((option) => {
+                    const active = view === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setView(option.value)}
+                        className={cn(
+                          SEGMENT_BUTTON_CLASS,
+                          'h-8 tabular-nums whitespace-nowrap',
+                          active
+                            ? 'bg-white text-[var(--hg-ink)] shadow-sm'
+                            : 'text-[var(--hg-muted)] hover:bg-[var(--hg-soft)] hover:text-black',
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
         </CardHeader>
 
@@ -348,7 +352,7 @@ export default function CulturalContext() {
                   : showingSuggestions
                     ? 'Terms that users suggest appear here until you approve or delete them.'
                     : isAdmin
-                      ? 'Use “Add a term” to add one.'
+                      ? 'Use “Add new term” to add one.'
                       : 'Use “Suggest a term” to propose one.'}
               </p>
             </div>

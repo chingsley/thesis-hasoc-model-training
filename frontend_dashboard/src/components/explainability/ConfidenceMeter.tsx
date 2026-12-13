@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ExplanationPayload } from '@/lib/types';
 import { Info } from 'lucide-react';
 import { Popover } from '@base-ui/react/popover';
@@ -17,6 +18,8 @@ interface ConfidenceMeterProps {
   metrics: ExplanationPayload['metrics'];
   /** True while any explanation method request that can fill these tiles is still in flight. */
   loading?: boolean;
+  /** Plain view: one sentence per value in place of the three tiles. */
+  summary?: boolean;
 }
 
 /** Plain language is the default view, for moderators without an ML background. */
@@ -63,62 +66,81 @@ type MetricItem = {
   thresholdRatio: number;
 };
 
-function MetricHelpList({ view }: { view: HelpView; }) {
+type SummaryLine = {
+  key: string;
+  label: string;
+  value: number | undefined;
+  target: number;
+  sentence: (value: number, good: boolean) => string;
+};
+
+const METRIC_HELP_BY_SUMMARY_KEY: Record<string, (typeof METRIC_HELP)[number]> = {
+  agreement: METRIC_HELP[0],
+  fidelity: METRIC_HELP[1],
+  stability: METRIC_HELP[2],
+};
+
+const METRIC_HELP_POPUP_CLASS = cn(
+  'max-h-[calc(100dvh-10px)] w-[340px] origin-(--transform-origin) overflow-y-auto rounded-[4px] border border-[var(--hg-border)] bg-white p-4 shadow-[var(--hg-shadow)] outline-none',
+  'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+  'data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+);
+
+function MetricHelpBody({
+  metric,
+  view,
+}: {
+  metric: (typeof METRIC_HELP)[number];
+  view: HelpView;
+}) {
+  if (view === 'plain') {
+    return <p className="text-xs leading-relaxed text-[var(--hg-muted)]">{metric.plain}</p>;
+  }
   return (
-    <ul className="space-y-3">
-      {METRIC_HELP.map((metric) => (
-        <li key={metric.label} className="space-y-0.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-xs font-medium text-[var(--hg-ink)]">{metric.label}</p>
-            <span className="shrink-0 text-[10px] font-medium text-[var(--hg-subtle)]">
-              Target {metric.threshold}
-            </span>
-          </div>
-          {view === 'plain' ? (
-            <p className="text-xs leading-relaxed text-[var(--hg-muted)]">{metric.plain}</p>
-          ) : (
-            // The plain wording stays in the layout (invisible) so each section keeps its plain-tab
-            // height; the technical wording sits on top and scrolls when it is longer.
-            <div className="relative">
-              <p aria-hidden className="invisible text-xs leading-relaxed">
-                {metric.plain}
-              </p>
-              <div
-                tabIndex={0}
-                role="region"
-                aria-label={`${metric.label}, technical description`}
-                className="absolute inset-0 overflow-y-auto overscroll-contain rounded-[2px] pr-1 focus-visible:ring-2 focus-visible:ring-[var(--hg-brand)]/30 focus-visible:outline-none"
-              >
-                <p className="text-xs leading-relaxed text-[var(--hg-muted)]">{metric.technical}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-[var(--hg-subtle)]">
-                  <span className="font-medium">What the code computes:</span> {metric.computes}
-                </p>
-              </div>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="text-xs leading-relaxed text-[var(--hg-muted)]">{metric.technical}</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-[var(--hg-subtle)]">
+        <span className="font-medium">What the code computes:</span> {metric.computes}
+      </p>
+    </>
   );
 }
 
-function ConfidenceHelp() {
+function MetricHelpPopover({
+  summaryKey,
+  termLabel,
+  status,
+}: {
+  summaryKey: string;
+  termLabel: string;
+  /** Plain summary row: icon color matches the former status dot. */
+  status?: 'good' | 'below';
+}) {
+  const metric = METRIC_HELP_BY_SUMMARY_KEY[summaryKey];
+  if (!metric) return null;
+
+  const statusHint =
+    status === 'good' ? 'Above target. ' : status === 'below' ? 'Below target. ' : '';
+
   return (
     <Popover.Root>
-      {/* Same icon as every other info icon (InfoTip); a popover because the help has tabs. */}
       <Popover.Trigger
         type="button"
         openOnHover
         delay={150}
         closeDelay={100}
-        aria-label="About explanation confidence"
-        className={INFO_TRIGGER_CLASS}
+        aria-label={`${statusHint}About ${termLabel}`}
+        className={cn(
+          INFO_TRIGGER_CLASS,
+          status === 'good' &&
+            'text-emerald-500 hover:text-emerald-600 data-popup-open:text-emerald-600',
+          status === 'below' &&
+            'text-amber-500 hover:text-amber-600 data-popup-open:text-amber-600',
+        )}
       >
         <InfoIcon />
       </Popover.Trigger>
       <Popover.Portal>
-        {/* Shift (rather than shrink) the popup when there is too little room below the icon, so the
-            whole help stays visible; it scrolls only if the window is shorter than the popup. */}
         <Popover.Positioner
           side="bottom"
           align="start"
@@ -126,29 +148,20 @@ function ConfidenceHelp() {
           collisionAvoidance={{ side: 'shift', fallbackAxisSide: 'none' }}
           className="z-50"
         >
-          <Popover.Popup
-            className={cn(
-              'max-h-[calc(100dvh-10px)] w-[340px] origin-(--transform-origin) overflow-y-auto rounded-[4px] border border-[var(--hg-border)] bg-white p-4 shadow-[var(--hg-shadow)] outline-none',
-              'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
-              'data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
-            )}
-          >
-            <div className="flex items-start gap-2">
-              <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--hg-brand)]" aria-hidden />
-              <div>
-                <p className="text-sm font-semibold text-[var(--hg-ink)]">Explanation Confidence</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--hg-muted)]">
-                  How much to trust the highlighted tokens for this post. Passing status means
-                  agreement and fidelity clear their thresholds; review needed means at least one is
-                  missing or below target.
-                </p>
+          <Popover.Popup className={METRIC_HELP_POPUP_CLASS}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 items-start gap-2">
+                <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--hg-brand)]" aria-hidden />
+                <p className="text-sm font-semibold text-[var(--hg-ink)]">{metric.label}</p>
               </div>
+              <span className="shrink-0 text-[10px] font-medium text-[var(--hg-subtle)]">
+                Target {metric.threshold}
+              </span>
             </div>
             <Tabs defaultValue="plain" className="mt-3 gap-3">
-              {/* The view switch rests on the divider between the summary and the metrics. */}
               <div className="flex border-b border-[var(--hg-border)]">
                 <TabsList
-                  aria-label="Explanation wording"
+                  aria-label={`${termLabel} wording`}
                   className="h-auto w-fit gap-0 rounded-[4px] rounded-b-none border border-b-0 border-[var(--hg-border)] bg-[var(--hg-canvas)] p-0.5"
                 >
                   {HELP_VIEWS.map((view) => (
@@ -163,8 +176,8 @@ function ConfidenceHelp() {
                 </TabsList>
               </div>
               {HELP_VIEWS.map((view) => (
-                <TabsContent key={view.value} value={view.value} className="mt-0">
-                  <MetricHelpList view={view.value} />
+                <TabsContent key={view.value} value={view.value} className="mt-3">
+                  <MetricHelpBody metric={metric} view={view.value} />
                 </TabsContent>
               ))}
             </Tabs>
@@ -172,6 +185,29 @@ function ConfidenceHelp() {
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+/** Icon column + text block so wrapped lines align with the label, not under the icon. */
+function SummaryMetricRow({
+  line,
+  good,
+  className,
+  children,
+}: {
+  line: SummaryLine;
+  good?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const status = good === undefined ? undefined : good ? 'good' : 'below';
+  return (
+    <div className="flex items-start gap-2">
+      <MetricHelpPopover summaryKey={line.key} termLabel={line.label} status={status} />
+      <p className={cn('min-w-0 flex-1 text-sm leading-relaxed', className)}>
+        <span className="font-semibold text-[var(--hg-ink)]">{line.label}:</span> {children}
+      </p>
+    </div>
   );
 }
 
@@ -240,7 +276,69 @@ function MetricTile({ item, loading }: { item: MetricItem; loading: boolean; }) 
   );
 }
 
-export function ConfidenceMeter({ metrics, loading = false }: ConfidenceMeterProps) {
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** The plain-view summary: what each value says about this explanation, in one sentence. */
+function MetricSummary({ metrics, loading }: { metrics: ExplanationPayload['metrics']; loading: boolean; }) {
+  const lines: SummaryLine[] = [
+    {
+      key: 'agreement',
+      label: 'Methods Agreement',
+      value: metrics.cross_method_agreement_mean,
+      target: AGREEMENT_TARGET,
+      sentence: (v) =>
+        `The 4 methods agree ${pct(v)} on which words led to the label (target: at least ${pct(AGREEMENT_TARGET)}).`,
+    },
+    {
+      key: 'fidelity',
+      label: 'Fidelity',
+      value: metrics.lime_faithfulness_aopc_proxy,
+      target: FIDELITY_TARGET,
+      sentence: (v, good) =>
+        `Removing the words chosen by Method 1 (LIME) ${good ? '' : 'only '}lowered HateGuard’s confidence in the label by ${v.toFixed(3)} (target: at least ${FIDELITY_TARGET.toFixed(2)}).`,
+    },
+    {
+      key: 'stability',
+      label: 'Stability',
+      value: metrics.lime_stability_jaccard,
+      target: STABILITY_TARGET,
+      sentence: (v) =>
+        v >= 1
+          ? `Method 1 (LIME) chose the same top words both times it was run: ${pct(v)} stability (target: at least ${pct(STABILITY_TARGET)}).`
+          : `Method 1 (LIME) was run twice, and its top words were ${pct(v)} the same (target: at least ${pct(STABILITY_TARGET)}).`,
+    },
+  ];
+
+  return (
+    <ul className="rounded-[4px] border border-[var(--hg-border)]">
+      {lines.map((line) => {
+        if (line.value === undefined) {
+          return (
+            <li key={line.key} className="px-4 py-1.5">
+              {loading ? (
+                <span className="block h-4 w-3/4 animate-pulse rounded bg-[var(--hg-canvas)]" aria-label={`${line.label} loading`} />
+              ) : (
+                <SummaryMetricRow line={line} className="text-[var(--hg-muted)]">
+                  unavailable.
+                </SummaryMetricRow>
+              )}
+            </li>
+          );
+        }
+        const good = line.value >= line.target;
+        return (
+          <li key={line.key} className="px-4 py-1.5">
+            <SummaryMetricRow line={line} good={good} className="text-[var(--hg-ink)]">
+              {line.sentence(line.value, good)}
+            </SummaryMetricRow>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function ConfidenceMeter({ metrics, loading = false, summary = false }: ConfidenceMeterProps) {
   const items: MetricItem[] = [
     {
       label: 'Cross-Method Agreement',
@@ -278,28 +376,28 @@ export function ConfidenceMeter({ metrics, loading = false }: ConfidenceMeterPro
 
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* The row carries the heading's font size, so the info icon is sized to the heading. */}
-        <div className="flex items-center gap-1 text-[11px]">
-          <h3 className="font-semibold tracking-wide text-[var(--hg-muted)] uppercase">
-            Explanation Confidence
-          </h3>
-          <ConfidenceHelp />
-        </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <h3 className="font-semibold tracking-wide text-[var(--hg-muted)] uppercase">
+          Explanation Confidence
+        </h3>
         {settled ? (
           <ExplanationStatusBadge passing={headerGood} />
         ) : loading ? (
-          <span className="text-[11px] font-medium text-[var(--hg-subtle)]">Computing…</span>
+          <span className="font-medium text-[var(--hg-subtle)]">Computing…</span>
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-[4px] border border-[var(--hg-border)] bg-[var(--hg-canvas)]">
-        <div className="grid grid-cols-1 divide-y divide-[var(--primary)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-[var(--primary)]">
-          {items.map((item) => (
-            <MetricTile key={item.label} item={item} loading={loading} />
-          ))}
+      {summary ? (
+        <MetricSummary metrics={metrics} loading={loading} />
+      ) : (
+        <div className="overflow-hidden rounded-[4px] border border-[var(--hg-border)] bg-[var(--hg-canvas)]">
+          <div className="grid grid-cols-1 divide-y divide-[var(--primary)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-[var(--primary)]">
+            {items.map((item) => (
+              <MetricTile key={item.label} item={item} loading={loading} />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

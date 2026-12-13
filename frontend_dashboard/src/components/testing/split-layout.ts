@@ -14,8 +14,9 @@ export const SPLIT_MOTION = 'duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] mot
 
 /**
  * Two tracks from the start: the result track is 0fr until the first run, then both become 1fr,
- * and the browser animates grid-template-columns between them. Below @2xl the panes stack instead.
- * The caller's wrapper must be the `@container`.
+ * and the browser animates grid-template-columns between them. Below the xl breakpoint the panes
+ * stack instead, as the two cards of the Explainability page do. The caller's wrapper must be the
+ * `@container` (the result pane's width is measured against it).
  */
 export function splitGridClass(split: boolean): string {
   return cn(
@@ -23,8 +24,8 @@ export function splitGridClass(split: boolean): string {
     'transition-[grid-template-columns,column-gap]',
     SPLIT_MOTION,
     split
-      ? '@2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @2xl:gap-x-(--split-gap)'
-      : '@2xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] @2xl:gap-x-0',
+      ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-x-(--split-gap)'
+      : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] xl:gap-x-0',
   );
 }
 
@@ -42,4 +43,4 @@ export function splitInputPaneClass(split: boolean): string {
  * so the content does not reflow while its track grows; it slides in from the right instead.
  */
 export const SPLIT_RESULT_PANE =
-  'w-full animate-in fade-in duration-500 @2xl:w-[calc((100cqw_-_var(--split-gap))_/_2)]';
+  'w-full animate-in fade-in duration-500 xl:w-[calc((100cqw_-_var(--split-gap))_/_2)]';

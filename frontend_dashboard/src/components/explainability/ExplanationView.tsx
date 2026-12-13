@@ -1,59 +1,47 @@
 import { useViewMode } from '@/lib/store/view-mode'
 import { ConfidenceMeter } from './ConfidenceMeter'
 import { ExplanationComparison } from './ExplanationComparison'
-import { PlainExplanation } from './PlainExplanation'
 import { CulturalContextPanel } from '@/components/cultural/CulturalContextPanel'
-import type { ExplanationPayload, Label, Language, XaiMethod } from '@/lib/types'
+import type { ExplanationPayload, Language, XaiMethod } from '@/lib/types'
 
 interface ExplanationViewProps {
   text: string
-  label: Label
   language: Language
-  probabilities?: { normal: number; abuse: number; hate: number }
   explanation: ExplanationPayload
   loadingMethods: XaiMethod[]
   loading: boolean
+  /** Keep the method panels in one column, for narrow panes such as the Classify Posts result. */
+  singleColumn?: boolean
 }
 
 /**
- * The explanation of one post in the view the user chose: the plain-language summary, or the
- * technical Explanation Confidence panel with the four method panels. Both end with the
- * cultural context notes for the words in the post.
+ * The explanation of one post on the Explainability page and in Classify Posts: the four method panels, the
+ * Explanation Confidence panel and the cultural context notes for the words in the post. The
+ * plain view uses the same layout, with the methods numbered and the confidence values written
+ * as sentences.
  */
 export function ExplanationView({
   text,
-  label,
   language,
-  probabilities,
   explanation,
   loadingMethods,
   loading,
+  singleColumn = false,
 }: ExplanationViewProps) {
-  const viewMode = useViewMode()
-
-  if (viewMode === 'plain') {
-    return (
-      <PlainExplanation
-        text={text}
-        label={label}
-        language={language}
-        probabilities={probabilities}
-        explanation={explanation}
-        loading={loading}
-      />
-    )
-  }
-
+  const plain = useViewMode() === 'plain'
   return (
     <div className="space-y-8">
-      <ConfidenceMeter metrics={explanation.metrics} loading={loading} />
-      <ExplanationComparison explanation={explanation} loadingMethods={loadingMethods} />
+      <ExplanationComparison
+        explanation={explanation}
+        loadingMethods={loadingMethods}
+        numbered={plain}
+        singleColumn={singleColumn}
+      />
+      <ConfidenceMeter metrics={explanation.metrics} loading={loading} summary={plain} />
       <CulturalContextPanel
         text={text}
         language={language}
-        variant="technical"
-        explanation={explanation}
-        explanationLoading={loading}
+        variant="brief"
       />
     </div>
   )
