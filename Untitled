@@ -1,1 +1,110 @@
 admin@hateguard.local
+
+
+
+#: 1
+Keyword (file name): ole
+Meaning: thief / lazy
+Rows downloaded: 16,302
+Posts in dataset: 7,389
+────────────────────────────────────────
+#: 2
+Keyword (file name): oloriburuku
+Meaning: cursed / unlucky person
+Rows downloaded: 4,009
+Posts in dataset: 2,148
+────────────────────────────────────────
+#: 3
+Keyword (file name): eranko
+Meaning: animal / beast
+Rows downloaded: 4,859
+Posts in dataset: 1,301
+────────────────────────────────────────
+#: 4
+Keyword (file name): aniyan igbo
+  (yoruba__aniyan-igbo__igbo-people)
+Meaning: "Igbo people" (spelled aniyan)
+Rows downloaded: 2,580
+Posts in dataset: 953
+────────────────────────────────────────
+#: 5
+Keyword (file name): odale (yoruba_odale,
+  yoruba_odale-traitor)
+Meaning: traitor
+Rows downloaded: 1,997 + 2,035
+Posts in dataset: 888 + 900
+────────────────────────────────────────
+#: 6
+Keyword (file name): omo ibo
+Meaning: Igbo person, can be derogatory
+Rows downloaded: 3,011
+Posts in dataset: 802
+────────────────────────────────────────
+#: 7
+Keyword (file name): oponu
+Meaning: fool
+Rows downloaded: 1,428
+Posts in dataset: 742
+────────────────────────────────────────
+#: 8
+Keyword (file name): olosho (yoruba_olosho,
+  yoruba_olosho (1))
+Meaning: prostitute
+Rows downloaded: 1,140 + 850
+Posts in dataset: 538 + 167
+────────────────────────────────────────
+#: 9
+Keyword (file name): omugo
+Meaning: fool
+Rows downloaded: 1,034
+Posts in dataset: 536
+────────────────────────────────────────
+#: 10
+Keyword (file name): atiku
+Meaning: Atiku Abubakar (politician)
+Rows downloaded: 3,315
+Posts in dataset: 194
+────────────────────────────────────────
+#: 11
+Keyword (file name): asewo
+Meaning: prostitute
+Rows downloaded: 973
+Posts in dataset: 183
+────────────────────────────────────────
+#: 12
+Keyword (file name): eniyan fulani
+Meaning: "Fulani people"
+Rows downloaded: 543
+Posts in dataset: 167
+────────────────────────────────────────
+#: 13
+Keyword (file name): peter obi
+Meaning: Peter Obi (politician)
+Rows downloaded: 2,266
+Posts in dataset: 133
+────────────────────────────────────────
+#: 14
+Keyword (file name): biafra
+Meaning: region / secession movement
+Rows downloaded: 503
+Posts in dataset: 73
+────────────────────────────────────────
+#: 15
+Keyword (file name): omoale
+Meaning: bastard
+Rows downloaded: 115
+Posts in dataset: 63
+────────────────────────────────────────
+#: 16
+Keyword (file name): nnamdi kalu
+Meaning: Nnamdi Kanu (spelled "kalu" in the file
+  name)
+Rows downloaded: 48
+Posts in dataset: 2
+
+The "Posts in dataset" column adds up to more than 15,000 because some posts came back from more than one keyword search.
+
+- Dropped: a 17th keyword, aje ("witch"), was searched (33,893 rows) but left out because it returned no useful results.
+- Sampling: the dataset is not a plain sample of these searches. A lexicon-based filter kept the 15,000 highest-scoring posts, which is why about half come from ole.
+
+The same list, with sources and the processing steps, is in section 3 of data-provenance-collection-annotation.md.
