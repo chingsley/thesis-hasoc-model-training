@@ -39,6 +39,10 @@ vm() { ssh -i ~/.ssh/hateguard_azure -o IdentitiesOnly=yes azureuser@hateguard-d
 
 ## Session day
 
+**One command before each participant (author, 2026-12-25):** `./prepare_session.sh` from `thesis_hasoc/`. It runs steps 1–3 below and every check: it starts the VM if it is off, checks `/health`, backs up the database (VM and `~/hateguard-backups/`, integrity checked), runs the seed and checks all its expected lines (log in `~/hateguard-backups/seed-*.log`), checks the dashboard, and prints READY with the two T3 dates. It stops with "NOT READY: …" at the first failure; then use the steps below and "If something fails". If the Azure sign-in has expired, it prints the `az login` command to run first.
+
+**Switching the VM off and on by hand (author, 2026-12-25):** `./vm.sh off` after the last session of the day (deallocates; compute billing stops), `./vm.sh on` to start it without reseeding (e.g., for screenshots), `./vm.sh status` to check. `prepare_session.sh` starts it anyway. The 05:00 UTC auto-shutdown stays on as a safety net.
+
 1. **Start the VM** with the command in `start_vm.txt`.
 2. **Check the API.** About 2 minutes after the start, run:
 
