@@ -281,7 +281,8 @@ export function TriageTable({
     try {
       const rows = await fetchAllTriagePostsMatching({ ...exportQuery, language });
       const csv = [CSV_HEADER, ...rows.map(toCsvRow)].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
+      // The UTF-8 byte-order mark lets Excel show Igbo and Yoruba letters (ị, ọ, ẹ, ṣ, tone marks) correctly.
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
